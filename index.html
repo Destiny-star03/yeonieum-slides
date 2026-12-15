@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>연이음 발표</title>
+<!-- Fonts: Gothic A1 (한글), Archivo (숫자·라틴), JetBrains Mono (코드) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Gothic+A1:wght@400;500;700;900&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+/* ===========================================
+   THEME — Swiss Modern
+   흰 종이, 검은 잉크, 빨강 한 가지. 바꾸려면 이 변수만 고치면 됩니다.
+   =========================================== */
+:root {
+  --stage-bg: #d9d9d3;
+  --slide-bg: #fbfbf7;
+  --paper: #fbfbf7;
+  --ink: #111111;
+  --muted: #5b5b57;
+  --rule: #111111;
+  --grid: rgba(17, 17, 17, .06);
+  --red: #ff3300;
+  --code-bg: #121212;
+  --display: 'Gothic A1', 'Archivo', sans-serif;
+  --latin: 'Archivo', 'Gothic A1', sans-serif;
+  --mono: 'JetBrains Mono', 'Gothic A1', monospace;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --pad: 96px;
+}
+
+/* ===========================================
+   BASE
+   =========================================== */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+/* ===========================================
+   FIXED 16:9 STAGE: MANDATORY BASE STYLES
+   Include this ENTIRE file in every presentation.
+   Slides are authored at 1920×1080 and scaled as a whole.
+   =========================================== */
+
+/* 1. Lock the browser viewport */
+html,
+body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+
+/* 2. Full-window deck viewport */
+.deck-viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--stage-bg, #000);
+}
+
+/* 3. Fixed 16:9 design canvas.
+   JavaScript sets transform: translate(...) scale(...). */
+.deck-stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    transform-origin: 0 0;
+    background: var(--slide-bg, #fff);
+}
+
+/* 4. Slides stack inside the fixed stage.
+   Content must be laid out at 1920×1080, not reflowed per device. */
+.slide {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    background: var(--slide-bg, #fff);
+}
+
+.slide.active,
+.slide.visible {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    z-index: 1;
+}
+
+/* 5. Keep media inside authored slide bounds */
+img,
+video,
+canvas,
+svg {
+    max-width: 100%;
+    max-height: 100%;
+}
+
+/* 6. Presentation chrome stays outside the slide design system */
+.deck-controls {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 1000;
+}
+
+/* 7. Print one fixed-size slide per page */
+@media print {
+    html,
+    body {
+        width: 1920px;
+        height: auto;
+        overflow: visible;
+        background: #fff;
+    }
+
+    .deck-viewport {
+        position: static;
+        overflow: visible;
+        background: #fff;
+    }
+
+    .deck-stage {
+        position: static;
+        width: auto;
+        height: auto;
+        transform: none !important;
+        background: none;
+    }
+
+    .slide {
+        position: relative;
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        width: 1920px;
+        height: 1080px;
+        break-after: page;
+        page-break-after: always;
+    }
+
+    .slide:last-child {
+        break-after: auto;
+        page-break-after: auto;
+    }
+
+    .deck-controls {
+        display: none !important;
+    }
+}
+
+/* 8. Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+    }
+}
+
+.slide { font-family: var(--display); color: var(--ink); word-break: keep-all; }
+ul, ol { list-style: none; }
+button { font: inherit; cursor: pointer; border: 0; }
+.notes { display: none; }
+
+/* ===========================================
+   SHARED SLIDE CHROME — 격자, 소제목, 쪽 번호, 제목
+   =========================================== */
+.grid-lines { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; padding: 0 var(--pad); pointer-events: none; }
+.grid-lines span { border-left: 1px solid var(--grid); border-right: 1px solid var(--grid); transform: scaleY(0); transform-origin: top; }
+.slide.visible .grid-lines span { transform: none; transition: transform 1s var(--ease) calc(var(--i) * 35ms); }
+
+.kicker { position: absolute; left: var(--pad); top: 76px; font: 700 26px var(--display); }
+.kicker b { color: var(--red); font: 900 26px var(--latin); margin-right: 16px; }
+.pno { position: absolute; right: var(--pad); top: 50px; font: 900 88px/1 var(--latin); letter-spacing: -2px; }
+.pno.big { font-size: 150px; top: 46px; }
+h2 { position: absolute; left: var(--pad); top: 148px; width: 1500px; font: 900 84px/1.12 var(--display); letter-spacing: -3px; }
+.source { position: absolute; left: var(--pad); bottom: 56px; font: 500 24px var(--display); color: var(--muted); }
+
+/* ===========================================
+   MOTION — 슬라이드가 보이면 차례로 올라옵니다 (--d 로 순서)
+   =========================================== */
+.reveal { opacity: 0; transform: translateY(40px); }
+.slide.visible .reveal { opacity: 1; transform: none; transition: opacity .7s var(--ease) var(--d, .12s), transform .9s var(--ease) var(--d, .12s); }
+.slide.visible .kicker.reveal { --d: 0s; }
+@keyframes wipe { from { transform: scaleX(0); } }
+@keyframes pop { from { transform: scale(0); } }
+@keyframes up { from { opacity: 0; transform: translateY(70px); } }
+
+/* ===========================================
+   01 COVER
+   =========================================== */
+.cover .kicker { top: 88px; }
+.cover .red-block { position: absolute; left: 0; top: 300px; width: 1160px; height: 430px; background: var(--red); transform-origin: left; }
+.cover h1 { position: absolute; left: var(--pad); top: 352px; font: 900 300px/1 var(--display); letter-spacing: -12px; color: var(--paper); }
+.cover-lead { position: absolute; left: 1220px; top: 316px; width: 600px; font: 700 52px/1.32 var(--display); }
+.cover-who { position: absolute; left: 1220px; top: 500px; font: 700 32px var(--display); color: var(--muted); }
+.cover-dot { position: absolute; left: 1220px; top: 620px; width: 110px; height: 110px; border-radius: 50%; background: var(--ink); }
+.rows { position: absolute; left: var(--pad); right: var(--pad); bottom: var(--pad); display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; border-top: 3px solid var(--rule); padding-top: 24px; }
+.rows p { font: 700 34px var(--display); }
+.rows small { display: block; font: 500 24px var(--latin); color: var(--muted); margin-bottom: 6px; }
+.cover.visible .red-block { animation: wipe 1s var(--ease) .15s both; }
+.cover.visible h1 { animation: up .9s var(--ease) .5s both; }
+.cover.visible .cover-lead { animation: up .9s var(--ease) .7s both; }
+.cover.visible .cover-who { animation: up .9s var(--ease) .8s both; }
+.cover.visible .cover-dot { animation: pop .7s var(--ease) 1s both; }
+.cover.visible .rows p { animation: up .7s var(--ease) both; }
+.cover.visible .rows p:nth-child(1) { animation-delay: 1.05s } .cover.visible .rows p:nth-child(2) { animation-delay: 1.15s } .cover.visible .rows p:nth-child(3) { animation-delay: 1.25s }
+
+/* ===========================================
+   02 TOC
+   =========================================== */
+.toc { position: absolute; left: var(--pad); right: var(--pad); top: 320px; border-bottom: 3px solid var(--rule); }
+.toc-row { display: grid; grid-template-columns: 180px 1fr auto; align-items: baseline; border-top: 3px solid var(--rule); padding: 22px 0 20px; }
+.toc-no { font: 900 64px/1 var(--latin); color: var(--red); }
+.toc-t { font: 900 54px/1.1 var(--display); letter-spacing: -1px; }
+.toc-d { font: 500 32px var(--display); color: var(--muted); }
+
+/* ===========================================
+   03 BACKGROUND — 지금 vs 연이음으로
+   =========================================== */
+.versus { position: absolute; left: var(--pad); right: var(--pad); top: 400px; display: grid; grid-template-columns: 1fr 150px 1fr; align-items: center; }
+.vs-tag { display: inline-block; background: var(--ink); color: var(--paper); font: 900 30px var(--display); padding: 8px 18px; margin-bottom: 18px; }
+.vs-tag.red { background: var(--red); }
+.versus li, .check-cols li { font: 700 38px/1.3 var(--display); border-top: 2px solid var(--rule); padding: 20px 0; display: flex; gap: 22px; align-items: baseline; }
+.versus li b { font: 900 28px var(--latin); color: var(--red); }
+.vs-arrow { justify-self: center; width: 90px; height: 44px; background: var(--red); clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 60% 100%, 60% 70%, 0 70%); margin-top: 60px; }
+.chips { position: absolute; left: var(--pad); right: var(--pad); top: 830px; display: flex; flex-wrap: wrap; gap: 14px; }
+.chips span { border: 2px solid var(--rule); padding: 8px 22px; font: 700 28px var(--display); }
+
+/* ===========================================
+   04 FEATURES — 실제 화면 여섯 장
+   =========================================== */
+.feats { position: absolute; left: var(--pad); right: var(--pad); top: 290px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+.feat img { display: block; width: 100%; height: 250px; object-fit: cover; border: 2px solid var(--rule); background: #fff; }
+.feat figcaption { display: flex; align-items: baseline; gap: 14px; padding-top: 14px; }
+.feat figcaption b { font: 900 26px var(--latin); color: var(--red); }
+.feat figcaption span { font: 900 34px var(--display); }
+.feat figcaption em { margin-left: auto; font: 500 25px var(--display); font-style: normal; color: var(--muted); }
+
+/* ===========================================
+   05 FILM — 흐름 영상 한 장 전체
+   =========================================== */
+.film { background: #0d0d0d; }
+.film-video { position: absolute; inset: 0; width: 1920px; height: 1080px; max-width: none; max-height: none; object-fit: contain; background: #0d0d0d; cursor: pointer; }
+.film-ui { position: absolute; inset: 0; pointer-events: none; }
+.film-tag { position: absolute; left: 0; top: 0; background: var(--red); color: #fff; font: 900 30px var(--display); padding: 22px 34px; transition: opacity .5s; }
+.film-tag b { font: 900 30px var(--latin); margin-right: 16px; }
+.film.playing .film-tag { opacity: 0; }
+.film-play { position: absolute; left: 50%; top: 50%; width: 180px; height: 180px; margin: -90px 0 0 -90px; border-radius: 50%; background: var(--red); pointer-events: auto; transition: opacity .3s, transform .3s; }
+.film-play::after { content: ""; position: absolute; left: 70px; top: 52px; border-left: 64px solid #fff; border-top: 38px solid transparent; border-bottom: 38px solid transparent; }
+.film.playing .film-play { opacity: 0; transform: scale(.7); pointer-events: none; }
+.film-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: rgba(255,255,255,.15); }
+.film-bar span { display: block; height: 100%; width: 0; background: var(--red); }
+
+/* ===========================================
+   06 ARCHITECTURE — 큰 구성도 + 설명 영상
+   =========================================== */
+.arch h2 { width: 440px; }
+.arch-pts { position: absolute; left: var(--pad); top: 480px; width: 430px; }
+.arch-pts li { display: flex; gap: 18px; align-items: center; font: 700 30px/1.3 var(--display); border-top: 2px solid var(--rule); padding: 16px 0; }
+.arch-pts li b { flex: none; width: 46px; height: 46px; display: grid; place-items: center; background: var(--red); color: #fff; font: 900 26px var(--latin); }
+.tour-btn { position: absolute; left: var(--pad); top: 840px; background: var(--ink); color: var(--paper); font: 900 30px var(--display); padding: 22px 30px; display: flex; gap: 16px; align-items: center; }
+.tour-btn span { color: var(--red); }
+.arch-fig { position: absolute; left: 564px; top: 150px; width: 1260px; height: 810px; border: 2px solid var(--rule); background: #fff; }
+.arch-fig img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.tour { position: absolute; inset: 0; background: #0d0d0d; z-index: 5; }
+.tour[hidden] { display: none; }
+.tour video { position: absolute; inset: 0; width: 1920px; height: 1080px; max-width: none; max-height: none; object-fit: contain; }
+.tour-close { position: absolute; right: 0; top: 0; background: var(--red); color: #fff; font: 900 30px var(--display); padding: 20px 30px; }
+
+/* ===========================================
+   07 LAB — 제약 → 선택
+   =========================================== */
+.trades { position: absolute; left: var(--pad); right: var(--pad); top: 300px; border-bottom: 2px solid var(--rule); }
+.trade { display: grid; grid-template-columns: 100px 1fr 130px 1fr; align-items: center; border-top: 2px solid var(--rule); padding: 26px 0; }
+.trade b { font: 900 36px var(--latin); color: var(--red); }
+.t-no { font: 500 36px var(--display); color: var(--muted); }
+.t-yes { font: 900 40px var(--display); }
+.trade i { width: 70px; height: 34px; background: var(--red); clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 60% 100%, 60% 70%, 0 70%); }
+
+/* ===========================================
+   08–10, 12 CODE — 검은 판 위의 실제 코드
+   =========================================== */
+.code-row { position: absolute; left: var(--pad); right: var(--pad); top: 290px; display: flex; gap: 44px; align-items: flex-start; }
+.code { flex: 1; min-width: 0; background: var(--code-bg); color: #f2f2ec; padding: 30px 40px 34px; }
+.code-file { font: 400 22px var(--mono); color: #a3a39c; border-bottom: 1px solid #333; padding-bottom: 14px; margin-bottom: 18px; }
+.code pre { font: 400 25px/1.5 var(--mono); white-space: pre; font-variant-ligatures: none; }
+.tk { color: #ffffff; font-weight: 700; }
+.ts { color: #d9d4b8; }
+.tc { color: #8a8a83; }
+.th { background: var(--red); color: #fff; font-weight: 700; padding: 0 5px; }
+.code-pts { width: 440px; flex: none; border-bottom: 2px solid var(--rule); }
+.code-pts li { display: flex; gap: 18px; align-items: center; font: 900 34px/1.3 var(--display); border-top: 2px solid var(--rule); padding: 24px 0; }
+.code-pts li b { flex: none; width: 50px; height: 50px; display: grid; place-items: center; background: var(--red); color: #fff; font: 900 28px var(--latin); }
+.code-two { position: absolute; left: var(--pad); right: var(--pad); top: 290px; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.code-two pre { font-size: 24px; }
+.rules { position: absolute; left: var(--pad); right: var(--pad); top: 800px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.rules p { border-top: 3px solid var(--rule); padding-top: 18px; font: 900 36px var(--display); }
+.rules b { display: block; font: 900 26px var(--latin); color: var(--red); margin-bottom: 6px; }
+
+/* ===========================================
+   11 TESTS — 큰 숫자 네 개 (들어오면 0부터 셉니다)
+   =========================================== */
+.stats { position: absolute; left: var(--pad); right: var(--pad); top: 320px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; }
+.stat { border-top: 3px solid var(--rule); padding-top: 26px; }
+.stat .num { font: 900 156px/1 var(--latin); letter-spacing: -5px; }
+.stat .num small { font: 900 60px var(--display); letter-spacing: 0; margin-left: 10px; }
+.stat:nth-child(2) .num { color: var(--red); }
+.stat-t { font: 900 40px var(--display); margin-top: 22px; }
+.stat-d { font: 500 28px var(--latin); color: var(--muted); margin-top: 6px; }
+.stat-note { position: absolute; left: var(--pad); top: 840px; font: 700 34px var(--display); border-left: 10px solid var(--red); padding-left: 22px; }
+
+/* ===========================================
+   08-1 LOAD SCENARIO — 단계별 막대 (목표선 120 = 높이 40%)
+   =========================================== */
+.assume { position: absolute; left: var(--pad); top: 262px; border: 3px solid var(--red); color: var(--red); font: 900 26px var(--display); padding: 6px 16px; }
+.scn { position: absolute; left: var(--pad); right: var(--pad); top: 340px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 40px; }
+.scn-col { border-top: 3px solid var(--rule); padding-top: 16px; }
+.scn-step { font: 900 40px var(--display); }
+.scn-step b { font: 900 30px var(--latin); color: var(--red); margin-right: 12px; }
+.gauge { position: relative; height: 250px; margin: 18px 0 20px; border-bottom: 3px solid var(--rule); }
+.gauge .bar { position: absolute; bottom: 0; left: 0; width: 110px; height: var(--h); transform-origin: bottom; transform: scaleY(0); }
+.slide.visible .gauge .bar { transform: none; transition: transform 1s var(--ease) calc(var(--d, .2s) + .35s); }
+.gauge .fill { background: var(--ink); }
+.gauge .fill.second { left: 150px; }
+.gauge .ghost { border: 3px dashed var(--ink); }
+.gauge .hot { background: var(--red); }
+.gauge .cut { background: repeating-linear-gradient(135deg, var(--red) 0 14px, transparent 14px 28px); border: 3px solid var(--red); }
+.gauge .cut-code { position: absolute; left: 140px; bottom: 90px; font: 900 64px var(--latin); color: var(--red); }
+.gauge .goal { position: absolute; left: -10px; right: 0; bottom: 40%; border-top: 3px dashed var(--red); }
+.gauge .goal-t { position: absolute; right: 0; bottom: calc(40% + 8px); font: 900 24px var(--display); font-style: normal; color: var(--red); }
+.scn-in { font: 700 28px/1.35 var(--display); }
+.scn-mid { font: 500 26px/1.35 var(--display); color: var(--muted); margin-top: 6px; }
+.scn-out { font: 900 30px/1.3 var(--display); margin-top: 10px; }
+
+/* ===========================================
+   08-2 RESPONSE — 자동 / 사람, 볼 지표
+   =========================================== */
+.resp { position: absolute; left: var(--pad); right: var(--pad); top: 290px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 72px; }
+.resp li { display: grid; grid-template-columns: 52px 1fr; column-gap: 8px; border-top: 2px solid var(--rule); padding: 9px 0; }
+.resp li b { grid-row: span 2; font: 900 26px var(--latin); color: var(--red); padding-top: 4px; }
+.resp li span { font: 900 32px/1.3 var(--display); }
+.resp li em { font: 500 26px/1.35 var(--display); font-style: normal; color: var(--muted); }
+.watch { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; border-top: 3px solid var(--rule); padding-top: 18px; }
+.watch p { width: 100%; font: 900 28px var(--display); color: var(--red); }
+.watch span { font: 400 19px var(--mono); border: 2px solid var(--rule); padding: 3px 10px; }
+
+/* ===========================================
+   08-1a MEASURED CHARTS — 같은 시간축, 작은 차트 두 개 (이중 축 없음)
+   =========================================== */
+.assume.measured { border-color: var(--ink); color: var(--ink); }
+.mfig { position: absolute; left: var(--pad); top: 268px; width: 1728px; }
+.mcap { font: 900 26px var(--display); margin-bottom: 4px; }
+.mcap.second { margin-top: 14px; }
+.mchart { display: block; max-width: none; max-height: none; }
+.mchart .grid { stroke: rgba(17,17,17,.12); stroke-width: 1; }
+.mchart .ytick { font: 500 22px var(--latin); fill: var(--muted); text-anchor: end; }
+.mchart .xtick { font: 500 22px var(--latin); fill: var(--muted); text-anchor: middle; }
+.mchart .ref { stroke: var(--red); stroke-width: 2; stroke-dasharray: 8 6; }
+.mchart .reft { font: 900 24px var(--display); fill: var(--ink); text-anchor: end; }
+.mchart .ln { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.mchart .ev { stroke: rgba(17,17,17,.35); stroke-width: 1.5; stroke-dasharray: 3 5; }
+.mchart .evt { font: 700 22px var(--display); fill: var(--ink); }
+.mchart .hit { fill: transparent; }
+.mchart .hit:hover { fill: rgba(255, 51, 0, .08); }
+.slide.visible .mchart .ln { stroke-dasharray: 6000; stroke-dashoffset: 6000; animation: drawline 2.2s var(--ease) .4s forwards; }
+@keyframes drawline { to { stroke-dashoffset: 0; } }
+
+/* ===========================================
+   08-1b TIMELINE + BIG NUMBERS
+   =========================================== */
+.tline { position: absolute; left: var(--pad); top: 290px; width: 860px; border-left: 4px solid var(--red); }
+.tline li { display: grid; grid-template-columns: 170px 1fr; gap: 18px; padding: 12px 0 12px 26px; position: relative; }
+.tline li::before { content: ""; position: absolute; left: -12px; top: 24px; width: 20px; height: 20px; background: var(--ink); }
+.tline b { font: 900 30px var(--latin); }
+.tline span { font: 700 30px/1.3 var(--display); }
+.mstats { position: absolute; left: 1040px; right: var(--pad); top: 290px; display: grid; grid-template-columns: 1fr 1fr; gap: 28px 40px; }
+.mstat { border-top: 3px solid var(--rule); padding-top: 14px; }
+.mnum { font: 900 104px/1 var(--latin); letter-spacing: -3px; }
+.mnum small { font: 900 40px var(--display); margin-left: 6px; letter-spacing: 0; }
+.mstat:nth-child(3) .mnum { color: var(--red); }
+.mstat p:last-child { font: 700 28px/1.3 var(--display); margin-top: 10px; }
+.source.foot { width: 1728px; line-height: 1.45; }
+
+/* ===========================================
+   08-1c CLOUDWATCH ORIGINAL IMAGES
+   =========================================== */
+.cwimgs { position: absolute; left: var(--pad); right: var(--pad); top: 250px; display: grid; grid-template-columns: 1158px 1fr; align-items: start; gap: 58px; }
+.cwimgs img { display: block; width: 100%; height: auto; border: 2px solid var(--rule); background: #fff; }
+.cwimgs .console-key { display: grid; gap: 34px; margin-top: 18px; }
+.console-key li { border-top: 2px solid var(--rule); padding-top: 15px; }
+.console-key b { display: block; font: 800 34px var(--display); }
+.console-key span { display: block; margin-top: 5px; font: 500 26px/1.35 var(--display); color: var(--muted); }
+
+/* ===========================================
+   08-1d LAB CHECKS — 메시징 · S3 · 복구 세 칸
+   =========================================== */
+.lcols { position: absolute; left: var(--pad); right: var(--pad); top: 290px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
+.lcol { border-top: 4px solid var(--rule); padding-top: 16px; }
+.lcol-t { font: 900 36px var(--display); margin-bottom: 8px; }
+.lcol-t b { font: 900 28px var(--latin); color: var(--red); margin-right: 12px; }
+.lrow { border-top: 2px solid rgba(17,17,17,.15); padding: 16px 0; }
+.lnum { font: 900 64px/1.05 var(--latin); letter-spacing: -2px; }
+.lcol:nth-child(2) .lrow:first-of-type .lnum { color: var(--red); }
+.ldesc { font: 700 26px/1.35 var(--display); color: var(--muted); margin-top: 6px; }
+
+/* ===========================================
+   13 CONCLUSION
+   =========================================== */
+.check-cols { position: absolute; left: var(--pad); right: var(--pad); top: 300px; display: grid; grid-template-columns: 1fr 1fr; gap: 80px; }
+.check-cols li { font-size: 36px; align-items: center; }
+.check-cols li::before { content: ""; flex: none; width: 30px; height: 30px; background: var(--ink); }
+.check-cols li.no::before { background: transparent; border: 4px solid var(--red); }
+.takeaway { position: absolute; left: 0; top: 830px; width: 1660px; height: 150px; background: var(--red); display: flex; align-items: center; padding-left: var(--pad); transform-origin: left; }
+.takeaway p { color: #fff; font: 900 44px var(--display); letter-spacing: -1px; }
+.slide.visible .takeaway { animation: wipe 1s var(--ease) .6s both; }
+
+/* ===========================================
+   14 CLOSE — 참고자료와 질문
+   =========================================== */
+.srcs { position: absolute; left: var(--pad); right: var(--pad); top: 170px; display: grid; grid-template-columns: 1fr 1fr; gap: 26px 64px; }
+.src { border-top: 3px solid var(--rule); padding-top: 16px; }
+.src-t { font: 900 36px var(--display); margin-bottom: 8px; }
+.src-t b { font: 900 26px var(--latin); color: var(--red); margin-right: 14px; }
+.src p:not(.src-t) { font: 500 28px/1.5 var(--display); color: var(--muted); }
+.qa-block { position: absolute; left: 0; top: 650px; width: 1500px; height: 300px; background: var(--red); transform-origin: left; }
+.qa { position: absolute; left: var(--pad); top: 718px; font: 900 150px/1 var(--display); letter-spacing: -6px; color: var(--paper); }
+.close.visible .qa-block { animation: wipe 1s var(--ease) .5s both; }
+.close.visible .qa { animation: up .9s var(--ease) .85s both; }
+
+/* ===========================================
+   OUTSIDE THE STAGE — 진행 막대, 쪽 표시, 발표자 노트, 편집
+   =========================================== */
+.progress { position: fixed; left: 0; top: 0; height: 4px; background: var(--red); z-index: 1000; transition: width .5s var(--ease); }
+.deck-controls { display: flex; gap: 8px; align-items: center; font: 700 14px 'Archivo', sans-serif; color: #333; background: rgba(251,251,247,.86); padding: 6px 10px; opacity: .25; transition: opacity .3s; }
+.deck-controls:hover { opacity: 1; }
+.deck-controls button { background: #111; color: #fff; width: 30px; height: 26px; }
+.notes-panel { position: fixed; right: 0; top: 0; bottom: 0; width: min(520px, 90vw); background: #111; color: #f2f2ec; z-index: 2000; padding: 28px 26px; overflow: auto;
+  font: 400 17px/1.65 'Gothic A1', sans-serif; white-space: pre-wrap; transform: translateX(100%); transition: transform .35s var(--ease); }
+.notes-panel.open { transform: none; }
+.notes-panel h4 { color: var(--red); font: 900 15px 'Archivo', sans-serif; margin-bottom: 12px; white-space: normal; }
+.edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
+.edit-toggle { position: fixed; top: 14px; left: 14px; z-index: 10001; background: #111; color: #fff; font: 700 14px 'Gothic A1', sans-serif; padding: 8px 12px; opacity: 0; pointer-events: none; transition: opacity .3s; }
+.edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
+.edit-toggle.active { background: var(--red); }
+body.editing [contenteditable="true"] { outline: 2px dashed rgba(255, 51, 0, .6); outline-offset: 4px; }
+#editToggle, #editHotzone { display: none !important; }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck-viewport">
+<main class="deck-stage" id="deckStage">
+
+<section class="slide cover" data-label="표지">
+  <div class="grid-lines" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><span style="--i:3"></span><span style="--i:4"></span><span style="--i:5"></span><span style="--i:6"></span><span style="--i:7"></span><span style="--i:8"></span><span style="--i:9"></span><span style="--i:10"></span><span style="--i:11"></span></div>
+  <p class="kicker"><b>2026.12</b>연암공과대학교 학생자치기구 업무 포털</p>
+  <p class="pno big">01</p>
+  <div class="red-block"></div>
+  <h1>연이음</h1>
+  <p class="cover-lead">자료 · 일정 · 예산 · 인수인계를 한곳에서</p>
+  <p class="cover-who">개인 프로젝트</p>
+  <div class="cover-dot"></div>
+  <div class="rows">
+    <p><small>01</small>AWS 3계층 구조</p>
+    <p><small>02</small>구조를 만든 코드</p>
+    <p><small>03</small>네 겹의 테스트</p>
+  </div>
+  <aside class="notes">인사와 한 줄 소개로 시작합니다. 15초.
+
+&quot;연이음은 학생자치기구가 쓰는 업무 포털입니다. 자료실, 캘린더, 예산 정산, 인수인계를 한 곳에서 처리합니다.&quot;</aside>
+</section>
+
+<section class="slide" data-label="목차">
+  <div class="grid-lines" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><span style="--i:3"></span><span style="--i:4"></span><span style="--i:5"></span><span style="--i:6"></span><span style="--i:7"></span><span style="--i:8"></span><span style="--i:9"></span><span style="--i:10"></span><span style="--i:11"></span></div>
+  <p class="kicker reveal"><b>목차</b></p>
+  <p class="pno">02</p>
+  <h2 class="reveal">오늘 이야기할 다섯 가지</h2>
+  <div class="toc">
+    <div class="toc-row reveal" style="--d:0.25s"><p class="toc-no">01</p><p class="toc-t">배경 · 필요성</p><p class="toc-d">왜 만들었나</p></div>
+    <div class="toc-row reveal" style="--d:0.34s"><p class="toc-no">02</p><p class="toc-t">서비스 · 시연</p><p class="toc-d">화면과 흐름 영상</p></div>
+    <div class="toc-row reveal" style="--d:0.43s"><p class="toc-no">03</p><p class="toc-t">AWS 구조 · 코드</p><p class="toc-d">구성도와 템플릿</p></div>
+    <div class="toc-row reveal" style="--d:0.52s"><p class="toc-no">04</p><p class="toc-t">테스트</p><p class="toc-d">네 겹 · 자동 실행</p></div>
+    <div class="toc-row reveal" style="--d:0.61s"><p class="toc-no">05</p><p class="toc-t">결론</p><p class="toc-d">확인한 것과 남은 것</p></div>
+  </div>
+  <aside class="notes">15초. 순서만 짚고 넘어갑니다.
+
+&quot;왜 만들었는지, 어떤 서비스인지 짧게 보고, 가장 길게 AWS 구조와 그 구조를 만든 코드를 설명하겠습니다. 이어서 어떻게 테스트했는지, 마지막으로 어디까지 확인했는지 말씀드리겠습니다.&quot;</aside>
+</section>
+
+<section class="slide" data-label="배경">
+  <div class="grid-lines" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><span style="--i:3"></span><span style="--i:4"></span><span style="--i:5"></span><span style="--i:6"></span><span style="--i:7"></span><span style="--i:8"></span><span style="--i:9"></span><span style="--i:10"></span><span style="--i:11"></span></div>
+  <p class="kicker reveal"><b>01</b>배경 · 필요성</p>
+  <p class="pno">03</p>
+  <h2 class="reveal">담당자가 바뀌어도<br>기록은 이어지게</h2>
+  <div class="versus">
+    <div class="vs-col reveal" style="--d:.3s"><p class="vs-tag red">지금</p><ul>
+      <li><b>01</b>담당자가 바뀌면 자료가 끊김</li>
+      <li><b>02</b>이전 임원에게 연락해 파일 찾기</li>
+      <li><b>03</b>해마다 개인 저장소를 복사</li>
+    </ul></div>
+    <div class="vs-arrow" aria-hidden="true"></div>
+    <div class="vs-col reveal" style="--d:.45s"><p class="vs-tag">연이음으로</p><ul>
+      <li><b>01</b>자료 · 예산 · 권한 · 인수인계를 한 포털에</li>
+      <li><b>02</b>다음 임원이 기록을 읽고 바로 시작</li>
+      <li><b>03</b>내년 실제 사용이 목표</li>
+    </ul></div>
+  </div>
+  <div class="chips reveal" style="--d:.6s"><span>총학생회</span><span>학과협의회</span><span>신문방송국</span><span>연합동아리</span><span>모니터링단</span><span>담당 선생님</span></div>
+  <p class="source">출처: 연이음 개발 브리프 (docs/DEVELOPMENT_BRIEF.md · 목표와 범위)</p>
+  <aside class="notes">1분. 이 서비스가 왜 필요한지입니다.
+
+학생자치기구는 담당자가 바뀔 때마다 자료가 끊깁니다. 새 임원은 이전 임원에게 연락해 파일을 찾고, 해마다 개인 저장소를 복사해 넘겨받습니다.
+
+연이음은 자료, 예산, 권한, 인수인계를 한 포털에 모아 다음 임원이 기록을 읽고 바로 일을 시작할 수 있게 하는 것이 목표입니다. 수업 과제로 끝내지 않고 내년 실제 사용을 목표로 했습니다.
+
+대상은 아래 다섯 단체와 서비스 관리자인 학생성공센터 담당 선생님입니다.</aside>
+</section>
+
+<section class="slide" data-label="서비스">
+  <div class="grid-lines" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><span style="--i:3"></span><span style="--i:4"></span><span style="--i:5"></span><span style="--i:6"></span><span style="--i:7"></span><span style="--i:8"></span><span style="--i:9"></span><span style="--i:10"></span><span style="--i:11"></span></div>
+  <p class="kicker reveal"><b>02</b>서비스</p>
+  <p class="pno">04</p>
+  <h2 class="reveal">학생자치기구의 1년 업무를 한 포털에서</h2>
+  <div class="feats">
+    <figure class="feat reveal" style="--d:0.20s">
+      <img src="assets/t-library.png" alt="자료실 화면: 단체별 폴더와 한글 문서 미리보기" style="object-position:50% 0%">
+      <figcaption><b>01</b><span>자료실</span><em>연도 · 단체 · 폴더</em></figcaption>
+    </figure>
+    <figure class="feat reveal" style="--d:0.27s">
+      <img src="assets/t-calendar.png" alt="캘린더 월간 화면: 수시 면접, 총회, 기말고사 일정 막대" style="object-position:50% 0%">
+      <figcaption><b>02</b><span>캘린더</span><em>학사일정 자동 반영</em></figcaption>
+    </figure>
+    <figure class="feat reveal" style="--d:0.34s">
+      <img src="assets/t-budget.png" alt="예산과 정산 화면: 단체별 예산 카드와 잔액" style="object-position:50% 100%">
+      <figcaption><b>03</b><span>예산 · 정산</span><em>단체별 잔액</em></figcaption>
+    </figure>
+    <figure class="feat reveal" style="--d:0.41s">
+      <img src="assets/t-handover.png" alt="받은 인수인계 화면: 보낸 사람과 받는 사람, 확인 0/2, 첨부 자료" style="object-position:50% 0%">
+      <figcaption><b>04</b><span>인수인계</span><em>메일처럼 주고받기</em></figcaption>
+    </figure>
+    <figure class="feat reveal" style="--d:0.48s">
+      <img src="assets/t-ai.png" alt="AI 자료 찾기 화면: 선거 일정 질문에 관련 자료 2건을 찾은 답" style="object-position:50% 30%">
+      <figcaption><b>05</b><span>AI 자료 찾기</span><em>찾고 요약</em></figcaption>
+    </figure>
+    <figure class="feat reveal" style="--d:0.55s">
+      <img src="assets/t-roles.png" alt="역할 부여 화면: 단체 대표를 지정하는 역할 선택" style="object-position:50% 0%">
+      <figcaption><b>06</b><span>조직 · 권한</span><em>역할 · 임기</em></figcaption>
+    </figure>
+  </div>
+  <aside class="notes">30~40초. 여섯 가지를 빠르게 짚고 넘어갑니다.
+
+강조할 한 가지는 권한입니다. 화면에서 버튼을 숨기는 것으로 끝내지 않고, 모든 요청마다 서버가 소속·역할·임기를 다시 확인합니다. 이건 뒤에서 실제 코드로 보여 드립니다.</aside>
+</section>
+
+<section class="slide film" data-label="시연 영상">
+  <video class="film-video" src="assets/flow.webm" poster="assets/flow-poster.png" muted playsinline preload="auto"
+    aria-label="연이음 사용 흐름 영상: 역할 부여, 학사일정이 반영된 캘린더, 자료실 업로드, AI 자료 찾기와 인수인계 보내기, 다른 계정에서 받아 확인, 연간 예산 편성과 영수증 첨부 지출 기록까지"></video>
+  <div class="film-ui">
+    <p class="film-tag"><b>02</b>시연 · 사용 흐름 전체</p>
+    <button class="film-play" type="button" aria-label="재생 또는 멈춤"></button>
+    <div class="film-bar"><span></span></div>
+  </div>
+  <aside class="notes">약 2분. 4번 슬라이드의 여섯 기능이 모두 나옵니다. 슬라이드에 들어오면 처음부터 자동 재생되고, 화면을 누르거나 K 키로 멈춤/재생.
+
+장 사이 빨간 카드가 나올 때 다음 문장으로 넘어가세요.
+01 조직·권한 &quot;가상 의장 계정입니다. 맡길 역할과 담당자를 고르면 임기가 학년도 기준으로 채워지고, 목록에서 바로 &#x27;2학년 A반 반대표&#x27;로 보입니다. 의장은 자기 범위의 하위 역할만 맡길 수 있습니다.&quot;
+02 캘린더 &quot;학교 학사일정이 자동으로 들어와 있습니다. 공식 일정은 읽기 전용이고 원본 링크로 확인합니다. 우리 단체 일정은 바로 추가합니다.&quot;
+03 자료실 &quot;파일을 고르면 이름으로 제목이 채워지고, 열람 대상을 &#x27;단체 공유&#x27;로 정해 등록합니다.&quot;
+04 AI 자료 찾기 · 인수인계 &quot;가상 담당 선생님 계정입니다. 선거 일정을 물으면 지금 열람할 수 있는 자료에서 찾아 요약합니다. 인수인계는 메일 쓰듯이 받는 사람·자료·확인할 일을 골라 보냅니다.&quot;
+05 받기 &quot;가상 부학회장 계정에서 알림을 보고 열어 내려받고, 항목을 확인하면 인수 완료가 됩니다.&quot;
+06 예산 · 정산 &quot;선생님이 연간 예산 100만 원을 편성하고, 의장이 영수증 CSV를 첨부해 지출결의서를 내면 7만 5천 원이 차감돼 잔액 92만 5천 원, 월별 사용액에도 나타납니다.&quot;
+
+덧붙일 말: 찾기와 권한 판단은 우리 서버가 하고, 학교 LLM에는 요약만 맡깁니다. 잔액은 검토 결과와 상관없이 실제 집행액으로 차감합니다.
+전부 가상 계정과 가상 자료이고, 로컬 미리보기에서 녹화했습니다. 로그인 화면은 영상에서 뺐습니다.</aside>
+</section>
+
+<section class="slide arch" data-label="구성도">
+  <div class="grid-lines" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><span style="--i:3"></span><span style="--i:4"></span><span style="--i:5"></span><span style="--i:6"></span><span style="--i:7"></span><span style="--i:8"></span><span style="--i:9"></span><span style="--i:10"></span><span style="--i:11"></span></div>
+  <p class="kicker reveal"><b>03</b>구조</p>
+  <p class="pno">06</p>
+  <h2 class="reveal">AWS<br>3계층<br>구성도</h2>
+  <ol class="arch-pts">
+      <li class="reveal" style="--d:0.30s"><b>1</b>입구는 API Gateway 하나</li>
+      <li class="reveal" style="--d:0.38s"><b>2</b>데이터는 프라이빗 서브넷</li>
+      <li class="reveal" style="--d:0.46s"><b>3</b>요청 많으면 EC2 2대로</li>
+      <li class="reveal" style="--d:0.54s"><b>4</b>외부 호출은 NAT 경유</li>
+  </ol>
+  <button class="tour-btn reveal" style="--d:.7s" type="button" data-tour><span>▶</span>설명 영상 1:57</button>
+  <figure class="arch-fig reveal" style="--d:.15s">
+    <img src="assets/arch.png" alt="연이음 AWS 구성도. 사용자가 HTTPS로 API Gateway에 접속하면 VPC Link와 내부 ALB를 거쳐 Auto Scaling 그룹의 EC2로 요청이 간다. EC2는 프라이빗 서브넷의 RDS PostgreSQL과 엔드포인트를 통한 S3·DynamoDB를 쓰고, 대상당 요청 수 지표가 CloudWatch 경보를 거쳐 EC2를 1대에서 2대로 늘린다.">
+  </figure>
+  <div class="tour" hidden>
+    <video src="assets/arch-tour.webm" muted playsinline preload="none" aria-label="구성도 설명 영상: 입구부터 CloudFormation까지 부분을 확대하며 자막으로 설명"></video>
+    <button class="tour-close" type="button" aria-label="설명 영상 닫기">닫기 ✕</button>
+  </div>
+  <aside class="notes">발표의 중심 슬라이드입니다. 2~3분. 그림을 왼쪽에서 오른쪽으로 짚습니다.
+
+&#x27;설명 영상&#x27; 버튼(또는 V 키)을 누르면 1분 57초짜리 구성도 설명 영상이 화면 전체로 나옵니다(자막만, 소리 없음). Esc로 닫습니다. 영상을 틀면 아래 말은 줄이세요.
+
+사용자는 HTTPS로 API Gateway에 들어옵니다. 랩에서 CloudFront와 도메인을 쓸 수 없어, 인증서를 붙일 수 있는 곳이 API Gateway의 기본 주소뿐이었습니다.
+
+VPC Link로 VPC 안에 들어가고, 내부 로드밸런서가 /api/health로 살아 있는 서버를 골라 EC2로 보냅니다. EC2에는 Caddy가 화면을, FastAPI가 업무 API를 맡습니다.
+
+데이터는 프라이빗 DB 서브넷의 RDS입니다. 파일은 S3, 공식 일정 캐시는 DynamoDB이고, 둘 다 게이트웨이 엔드포인트로 NAT 없이 갑니다.
+
+왼쪽 아래 분홍 화살표가 오토스케일링 고리입니다. 요청 수 지표가 CloudWatch로 가고, 경보가 울리면 EC2가 1대에서 2대가 됩니다.
+
+학교 LLM 서버와 학사일정 API처럼 밖으로 나가는 호출은 NAT를 거칩니다.
+
+랩 제약 질문이 나오면: CloudFront·Cognito 없음, GPU·Bedrock 없음, IAM 역할 생성 불가, EC2 large 이하·20대 넘으면 계정 정지. 그래서 API Gateway 입구, 학교 LLM, LabRole, 최대 2대로 정했습니다.</aside>
+</section>
+
+<section class="slide" data-label="랩 제약">
+  <div class="grid-lines" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><span style="--i:3"></span><span style="--i:4"></span><span style="--i:5"></span><span style="--i:6"></span><span style="--i:7"></span><span style="--i:8"></span><span style="--i:9"></span><span style="--i:10"></span><span style="--i:11"></span></div>
+  <p class="kicker reveal"><b>03</b>구조 · 제약</p>
+  <p class="pno">07</p>
+  <h2 class="reveal">랩에서 못 쓰는 것 → 그래서 택한 것</h2>
+  <div class="trades">
+    <div class="trade reveal" style="--d:0.20s"><b>01</b><p class="t-no">CloudFront · Cognito 없음</p><i aria-hidden="true"></i><p class="t-yes">API Gateway로 HTTPS</p></div>
+    <div class="trade reveal" style="--d:0.28s"><b>02</b><p class="t-no">GPU · Bedrock 없음</p><i aria-hidden="true"></i><p class="t-yes">학교 LLM 서버 호출</p></div>
+    <div class="trade reveal" style="--d:0.36s"><b>03</b><p class="t-no">IAM 역할 생성 불가</p><i aria-hidden="true"></i><p class="t-yes">LabRole + 보안 그룹</p></div>
+    <div class="trade reveal" style="--d:0.44s"><b>04</b><p class="t-no">EC2 20대 넘으면 정지</p><i aria-hidden="true"></i><p class="t-yes">최대 2대</p></div>
+    <div class="trade reveal" style="--d:0.52s"><b>05</b><p class="t-no">세션 끝나도 과금</p><i aria-hidden="true"></i><p class="t-yes">시연용 스택 분리</p></div>
+    <div class="trade reveal" style="--d:0.60s"><b>06</b><p class="t-no">API Gateway 요청 10MB 한도</p><i aria-hidden="true"></i><p class="t-yes">S3로 직접 주고받기</p></div>
+  </div>
+  <p class="source">출처: AWS Academy Learner Lab 안내 · 랩에서 직접 확인 (2026-12-11 · 12-15)</p>
+  <aside class="notes">40초. 이 표가 &quot;왜 이런 구조인가&quot;에 대한 답입니다.
+
+제약을 먼저 조사하고 그 안에서 설계했습니다. Bedrock과 SES(메일)는 랩에서 명령을 실행해 거부되는 것을 직접 확인했습니다.
+
+마지막 줄: 세션이 끝나도 NAT·ALB·RDS는 요금이 나가서, 상시 base 스택과 시연용 compute 스택으로 나눴습니다.
+
+마지막 줄: API Gateway는 요청·응답 하나를 10MB까지만 받습니다. 그래서 큰 파일은 브라우저가 S3로 바로 올리고, 내려받을 때도 서버가 권한을 확인한 뒤 S3 링크로 넘겨 줍니다. 12월 15일에 57MB 발표 자료로 확인했습니다.</aside>
+</section>
+
+<section class="slide" data-label="구조 · 인프라 코드">
+  <div class="grid-lines" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><span style="--i:3"></span><span style="--i:4"></span><span style="--i:5"></span><span style="--i:6"></span><span style="--i:7"></span><span style="--i:8"></span><span style="--i:9"></span><span style="--i:10"></span><span style="--i:11"></span></div>
+  <p class="kicker reveal"><b>03</b>구조 · 인프라 코드</p>
+  <p class="pno">08</p>
+  <h2 class="reveal">구성도를 코드로: CloudFormation</h2>
+  <div class="code-row">
+    <div class="code reveal" style="--d:.2s"><p class="code-file">infra/aws-academy/learner-lab/compute.yaml · base.yaml (발췌)</p><pre><span class="tc"># 대상 1대당 분당 요청 120을 넘으면 EC2를 늘린다</span>
+AppTrafficScaling:
+  Type: <span class="tk">AWS::AutoScaling::ScalingPolicy</span>
+  Properties:
+    PolicyType: <span class="th">TargetTrackingScaling</span>
+    TargetTrackingConfiguration:
+      TargetValue: <span class="th">120</span>
+      PredefinedMetricSpecification:
+        PredefinedMetricType: <span class="tk">ALBRequestCountPerTarget</span>
+<span class="tc"># base.yaml · EC2는 ALB 보안 그룹에서 온 8080만 받는다</span>
+AppFromLoadBalancer:
+  Type: <span class="tk">AWS::EC2::SecurityGroupIngress</span>
+  Properties: {GroupId: {Ref: AppSecurityGroup},
+    IpProtocol: tcp, FromPort: 8080, ToPort: 8080,
+    <span class="th">SourceSecurityGroupId: {Ref: LoadBalancerSecurityGroup}</span>}</pre></div>
+    <ol class="code-pts">
+      <li class="reveal" style="--d:0.50s"><b>1</b>클릭 대신 코드로 생성</li>
+      <li class="reveal" style="--d:0.60s"><b>2</b>요청 수 기준 자동 확장</li>
+      <li class="reveal" style="--d:0.70s"><b>3</b>IP가 아닌 보안 그룹끼리 연결</li>
+    </ol>
+  </div>
+  <aside class="notes">1분. 구성도의 자원은 모두 이 CloudFormation 템플릿으로 만들었습니다. 콘솔에서 하나씩 클릭하지 않았습니다.
+
+위쪽: 오토스케일링 정책입니다. 대상 1대당 분당 요청이 120을 넘으면 EC2를 늘립니다. 최대는 2대로 막았습니다(랩에서 20대 넘으면 계정이 정지됩니다).
+
+아래쪽: 보안 그룹입니다. EC2는 IP 대역이 아니라 &#x27;로드밸런서 보안 그룹에서 온 8080 요청&#x27;만 받습니다. 같은 방식으로 VPC Link → ALB → EC2 → RDS가 사슬처럼 연결됩니다.
+
+템플릿은 두 개입니다. 상시 base(VPC·RDS·S3)와 시연 때만 만드는 compute(NAT·ALB·EC2). 시연이 끝나면 compute만 지워서 요금을 줄입니다.</aside>
+</section>
+
+<section class="slide" data-label="부하 시나리오">
+  <div class="grid-lines" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><span style="--i:3"></span><span style="--i:4"></span><span style="--i:5"></span><span style="--i:6"></span><span style="--i:7"></span><span style="--i:8"></span><span style="--i:9"></span><span style="--i:10"></span><span style="--i:11"></span></div>
+  <p class="kicker reveal"><b>03</b>구조 · 부하 시나리오</p>
+  <p class="pno">09</p>
+  <h2 class="reveal">몰리면 2대로, 그 이상은 앞에서 막는다</h2>
+  <p class="assume measured reveal" style="--d:.15s">2026-12-15 랩 실측 (us-east-1)</p>
+  <div class="scn">
+    <div class="scn-col reveal" style="--d:0.25s">
+      <p class="scn-step"><b>01</b>평상시</p>
+      <div class="gauge"><span class="bar fill" style="--h:28%"></span><i class="goal"></i><em class="goal-t">목표 120</em></div>
+      <p class="scn-in">07:05~07:09 · 서버당 분당 0~24</p><p class="scn-mid">서버 1대</p><p class="scn-out">그대로 1대</p>
+    </div>
+    <div class="scn-col reveal" style="--d:0.37s">
+      <p class="scn-step"><b>02</b>몰림</p>
+      <div class="gauge"><span class="bar ghost" style="--h:80%"></span><span class="bar fill second" style="--h:40%"></span><i class="goal"></i></div>
+      <p class="scn-in">분당 600건 (초당 10)</p><p class="scn-mid">1대가 600 → 2대가 300씩</p><p class="scn-out">07:15 경보 → 07:20 정상 2대</p>
+    </div>
+    <div class="scn-col reveal" style="--d:0.49s">
+      <p class="scn-step"><b>03</b>최대치</p>
+      <div class="gauge"><span class="bar fill hot" style="--h:100%"></span><i class="goal"></i></div>
+      <p class="scn-in">분당 600건 계속</p><p class="scn-mid">2대 · 서버당 300 (목표의 2.5배)</p><p class="scn-out">경보 유지, 2대에서 멈춤</p>
+    </div>
+    <div class="scn-col reveal" style="--d:0.61s">
+      <p class="scn-step"><b>04</b>폭주</p>
+      <div class="gauge"><span class="bar cut" style="--h:100%"></span><b class="cut-code">429</b><i class="goal"></i></div>
+      <p class="scn-in">초당 80건 (한도 50)</p><p class="scn-mid">분당 약 1,800건 429</p><p class="scn-out">서버 5xx 0 · 2대 유지</p>
+    </div>
+  </div>
+  <p class="source">출처: CloudWatch · Auto Scaling 활동 기록 · 부하 스크립트 출력 (2026-12-15 us-east-1) · 설정 compute.yaml</p>
+  <aside class="notes">1분 30초. &quot;이 장의 숫자는 12월 15일 랩에서 직접 측정한 값입니다.&quot;
+
+시험: 학기 초 인수인계 주간처럼 요청이 몰리는 상황을 가정해, 우리 사이트에 초당 10건(분당 600건)을 20분 보낸 뒤, 이어서 한도를 넘는 초당 80건을 3분 보냈습니다.
+
+01 평상시: 시험 전에는 서버 1대가 분당 0~24건만 받아 1대 그대로였습니다.
+02 몰림: 분당 600건이 들어오자 1대가 목표(120)의 다섯 배를 받았습니다. 07:15에 상향 경보가 울려 1대를 더 띄웠고, 07:20에 정상 서버 2대가 됐습니다. 원인은 활동 기록에 &#x27;경보가 정책을 실행&#x27;으로 남아 있습니다. 사람이 바꾼 것이 아닙니다.
+03 최대치: 2대가 300건씩 나눠 받아도 목표의 2.5배라 경보는 계속 울렸지만, 최대 2대로 막아 두어 더 늘어나지 않았습니다. 이 동안 실패는 0건이었습니다.
+04 폭주: 초당 80건을 보내자 API Gateway가 한도(초당 50)를 넘는 분당 약 1,800건을 429로 돌려보냈습니다. 서버에는 분당 약 3,000건만 도착했고 서버 오류(5xx)는 0건, CPU는 3% 수준이었습니다.
+
+시간은 UTC입니다(한국 시간은 +9).</aside>
+</section>
+
+<section class="slide" data-label="오토 스케일링 실측 그래프">
+  <div class="grid-lines" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><span style="--i:3"></span><span style="--i:4"></span><span style="--i:5"></span><span style="--i:6"></span><span style="--i:7"></span><span style="--i:8"></span><span style="--i:9"></span><span style="--i:10"></span><span style="--i:11"></span></div>
+  <p class="kicker reveal"><b>03</b>구조 · 오토 스케일링 실측</p>
+  <p class="pno">10</p>
+  <h2 class="reveal">600건엔 2대, 폭주는 앞에서 차단</h2>
+  <div class="mfig reveal" style="--d:.2s">
+    <p class="mcap">서버 1대가 받은 요청 (건/분, UTC)</p>
+    <svg class="mchart" width="1728" height="400" viewBox="0 0 1728 400"><line x1="80" x2="1684" y1="368.0" y2="368.0" class="grid"/><text x="66" y="376.0" class="ytick">0</text><line x1="80" x2="1684" y1="279.0" y2="279.0" class="grid"/><text x="66" y="287.0" class="ytick">400</text><line x1="80" x2="1684" y1="190.0" y2="190.0" class="grid"/><text x="66" y="198.0" class="ytick">800</text><line x1="80" x2="1684" y1="101.0" y2="101.0" class="grid"/><text x="66" y="109.0" class="ytick">1,200</text><line x1="80" x2="1684" y1="12.0" y2="12.0" class="grid"/><text x="66" y="20.0" class="ytick">1,600</text><line x1="80" x2="1684" y1="341.3" y2="341.3" class="ref"/><text x="90" y="329.3" class="reft" style="text-anchor:start">목표 120</text><polyline points="80.0,367.6 127.2,368.0 174.4,367.1 221.5,366.0 268.7,362.7 315.9,337.5 363.1,337.7 410.2,337.1 457.4,325.1 504.6,286.6 551.8,234.5 598.9,234.5 646.1,234.5 693.3,234.5 740.5,234.5 787.6,285.8 834.8,301.2 882.0,301.2 929.2,301.2 976.4,307.6 1023.5,301.2 1070.7,301.2 1117.9,301.2 1165.1,301.2 1212.2,301.2 1259.4,301.2 1306.6,301.2 1353.8,301.2 1400.9,301.4 1448.1,186.0 1495.3,34.0 1542.5,34.7 1589.6,167.9 1636.8,368.0 1684.0,368.0" class="ln"/><text x="80.0" y="394" class="xtick">07:05</text><text x="315.9" y="394" class="xtick">07:10</text><text x="551.8" y="394" class="xtick">07:15</text><text x="787.6" y="394" class="xtick">07:20</text><text x="1023.5" y="394" class="xtick">07:25</text><text x="1259.4" y="394" class="xtick">07:30</text><text x="1495.3" y="394" class="xtick">07:35</text><line x1="504.6" x2="504.6" y1="12" y2="356" class="ev"/><text x="512.6" y="36" class="evt" style="text-anchor:start">부하 시작</text><line x1="551.8" x2="551.8" y1="12" y2="356" class="ev"/><text x="559.8" y="70" class="evt" style="text-anchor:start">경보 · 1→2대</text><line x1="787.6" x2="787.6" y1="12" y2="356" class="ev"/><text x="795.6" y="36" class="evt" style="text-anchor:start">정상 2대</text><line x1="1448.1" x2="1448.1" y1="12" y2="356" class="ev"/><text x="1440.1" y="70" class="evt" style="text-anchor:end">폭주 시작</text><line x1="1589.6" x2="1589.6" y1="12" y2="356" class="ev"/><text x="1597.6" y="36" class="evt" style="text-anchor:start">종료</text><rect x="58.0" y="12" width="44" height="344" class="hit"><title>07:05 UTC · 서버당 2건 · 정상 서버 0대 · API Gateway 4xx 0건</title></rect><rect x="105.2" y="12" width="44" height="344" class="hit"><title>07:06 UTC · 서버당 0건 · 정상 서버 1대 · API Gateway 4xx 0건</title></rect><rect x="152.4" y="12" width="44" height="344" class="hit"><title>07:07 UTC · 서버당 4건 · 정상 서버 1대 · API Gateway 4xx 1건</title></rect><rect x="199.5" y="12" width="44" height="344" class="hit"><title>07:08 UTC · 서버당 9건 · 정상 서버 1대 · API Gateway 4xx 0건</title></rect><rect x="246.7" y="12" width="44" height="344" class="hit"><title>07:09 UTC · 서버당 24건 · 정상 서버 1대 · API Gateway 4xx 0건</title></rect><rect x="293.9" y="12" width="44" height="344" class="hit"><title>07:10 UTC · 서버당 137건 · 정상 서버 1대 · API Gateway 4xx 0건</title></rect><rect x="341.1" y="12" width="44" height="344" class="hit"><title>07:11 UTC · 서버당 136건 · 정상 서버 1대 · API Gateway 4xx 0건</title></rect><rect x="388.2" y="12" width="44" height="344" class="hit"><title>07:12 UTC · 서버당 139건 · 정상 서버 1대 · API Gateway 4xx 13건</title></rect><rect x="435.4" y="12" width="44" height="344" class="hit"><title>07:13 UTC · 서버당 193건 · 정상 서버 1대 · API Gateway 4xx 143건</title></rect><rect x="482.6" y="12" width="44" height="344" class="hit"><title>07:14 UTC · 서버당 366건 · 정상 서버 1대 · API Gateway 4xx 0건</title></rect><rect x="529.8" y="12" width="44" height="344" class="hit"><title>07:15 UTC · 서버당 600건 · 정상 서버 1대 · API Gateway 4xx 0건</title></rect><rect x="576.9" y="12" width="44" height="344" class="hit"><title>07:16 UTC · 서버당 600건 · 정상 서버 1대 · API Gateway 4xx 0건</title></rect><rect x="624.1" y="12" width="44" height="344" class="hit"><title>07:17 UTC · 서버당 600건 · 정상 서버 1대 · API Gateway 4xx 0건</title></rect><rect x="671.3" y="12" width="44" height="344" class="hit"><title>07:18 UTC · 서버당 600건 · 정상 서버 1대 · API Gateway 4xx 0건</title></rect><rect x="718.5" y="12" width="44" height="344" class="hit"><title>07:19 UTC · 서버당 600건 · 정상 서버 1대 · API Gateway 4xx 0건</title></rect><rect x="765.6" y="12" width="44" height="344" class="hit"><title>07:20 UTC · 서버당 370건 · 정상 서버 2대 · API Gateway 4xx 0건</title></rect><rect x="812.8" y="12" width="44" height="344" class="hit"><title>07:21 UTC · 서버당 300건 · 정상 서버 2대 · API Gateway 4xx 0건</title></rect><rect x="860.0" y="12" width="44" height="344" class="hit"><title>07:22 UTC · 서버당 300건 · 정상 서버 2대 · API Gateway 4xx 0건</title></rect><rect x="907.2" y="12" width="44" height="344" class="hit"><title>07:23 UTC · 서버당 300건 · 정상 서버 2대 · API Gateway 4xx 0건</title></rect><rect x="954.4" y="12" width="44" height="344" class="hit"><title>07:24 UTC · 서버당 272건 · 정상 서버 2대 · API Gateway 4xx 0건</title></rect><rect x="1001.5" y="12" width="44" height="344" class="hit"><title>07:25 UTC · 서버당 300건 · 정상 서버 2대 · API Gateway 4xx 0건</title></rect><rect x="1048.7" y="12" width="44" height="344" class="hit"><title>07:26 UTC · 서버당 300건 · 정상 서버 2대 · API Gateway 4xx 0건</title></rect><rect x="1095.9" y="12" width="44" height="344" class="hit"><title>07:27 UTC · 서버당 300건 · 정상 서버 2대 · API Gateway 4xx 0건</title></rect><rect x="1143.1" y="12" width="44" height="344" class="hit"><title>07:28 UTC · 서버당 300건 · 정상 서버 2대 · API Gateway 4xx 0건</title></rect><rect x="1190.2" y="12" width="44" height="344" class="hit"><title>07:29 UTC · 서버당 300건 · 정상 서버 2대 · API Gateway 4xx 0건</title></rect><rect x="1237.4" y="12" width="44" height="344" class="hit"><title>07:30 UTC · 서버당 300건 · 정상 서버 2대 · API Gateway 4xx 0건</title></rect><rect x="1284.6" y="12" width="44" height="344" class="hit"><title>07:31 UTC · 서버당 300건 · 정상 서버 2대 · API Gateway 4xx 0건</title></rect><rect x="1331.8" y="12" width="44" height="344" class="hit"><title>07:32 UTC · 서버당 300건 · 정상 서버 2대 · API Gateway 4xx 0건</title></rect><rect x="1378.9" y="12" width="44" height="344" class="hit"><title>07:33 UTC · 서버당 300건 · 정상 서버 2대 · API Gateway 4xx 0건</title></rect><rect x="1426.1" y="12" width="44" height="344" class="hit"><title>07:34 UTC · 서버당 818건 · 정상 서버 2대 · API Gateway 4xx 588건</title></rect><rect x="1473.3" y="12" width="44" height="344" class="hit"><title>07:35 UTC · 서버당 1,501건 · 정상 서버 2대 · API Gateway 4xx 1,798건</title></rect><rect x="1520.5" y="12" width="44" height="344" class="hit"><title>07:36 UTC · 서버당 1,498건 · 정상 서버 2대 · API Gateway 4xx 1,803건</title></rect><rect x="1567.6" y="12" width="44" height="344" class="hit"><title>07:37 UTC · 서버당 900건 · 정상 서버 2대 · API Gateway 4xx 1,083건</title></rect><rect x="1614.8" y="12" width="44" height="344" class="hit"><title>07:38 UTC · 서버당 0건 · 정상 서버 2대 · API Gateway 4xx 0건</title></rect><rect x="1662.0" y="12" width="44" height="344" class="hit"><title>07:39 UTC · 서버당 0건 · 정상 서버 2대 · API Gateway 4xx 0건</title></rect></svg>
+    <p class="mcap second">정상 서버 수 (대)</p>
+    <svg class="mchart" width="1728" height="180" viewBox="0 0 1728 180"><line x1="80" x2="1684" y1="148.0" y2="148.0" class="grid"/><text x="66" y="156.0" class="ytick">0</text><line x1="80" x2="1684" y1="80.0" y2="80.0" class="grid"/><text x="66" y="88.0" class="ytick">1</text><line x1="80" x2="1684" y1="12.0" y2="12.0" class="grid"/><text x="66" y="20.0" class="ytick">2</text><polyline points="80.0,148.0 127.2,148.0 127.2,80.0 174.4,80.0 174.4,80.0 221.5,80.0 221.5,80.0 268.7,80.0 268.7,80.0 315.9,80.0 315.9,80.0 363.1,80.0 363.1,80.0 410.2,80.0 410.2,80.0 457.4,80.0 457.4,80.0 504.6,80.0 504.6,80.0 551.8,80.0 551.8,80.0 598.9,80.0 598.9,80.0 646.1,80.0 646.1,80.0 693.3,80.0 693.3,80.0 740.5,80.0 740.5,80.0 787.6,80.0 787.6,12.0 834.8,12.0 834.8,12.0 882.0,12.0 882.0,12.0 929.2,12.0 929.2,12.0 976.4,12.0 976.4,12.0 1023.5,12.0 1023.5,12.0 1070.7,12.0 1070.7,12.0 1117.9,12.0 1117.9,12.0 1165.1,12.0 1165.1,12.0 1212.2,12.0 1212.2,12.0 1259.4,12.0 1259.4,12.0 1306.6,12.0 1306.6,12.0 1353.8,12.0 1353.8,12.0 1400.9,12.0 1400.9,12.0 1448.1,12.0 1448.1,12.0 1495.3,12.0 1495.3,12.0 1542.5,12.0 1542.5,12.0 1589.6,12.0 1589.6,12.0 1636.8,12.0 1636.8,12.0 1684.0,12.0 1684.0,12.0" class="ln step"/><text x="80.0" y="174" class="xtick">07:05</text><text x="315.9" y="174" class="xtick">07:10</text><text x="551.8" y="174" class="xtick">07:15</text><text x="787.6" y="174" class="xtick">07:20</text><text x="1023.5" y="174" class="xtick">07:25</text><text x="1259.4" y="174" class="xtick">07:30</text><text x="1495.3" y="174" class="xtick">07:35</text></svg>
+  </div>
+  <p class="source">출처: CloudWatch RequestCountPerTarget(1분 합계) · HealthyHostCount(1분 최솟값), 2026-12-15 us-east-1 · 그래프에 마우스를 올리면 분별 값</p>
+  <aside class="notes">1분. 위 그래프는 서버 1대가 받은 요청 수, 아래는 정상 서버 수입니다. 시간축이 같습니다.
+
+07:14 부하를 시작하자 서버 1대에 분당 600건이 몰렸습니다(목표 120의 다섯 배). 07:15에 경보가 울려 1대를 더 띄웠고, 07:20에 정상 서버가 2대가 되자 1대당 300건으로 줄었습니다.
+07:34에 초당 80건으로 폭주를 걸었을 때 서버 1대당 약 1,500건(초당 50건이 두 대로 나뉨)에서 더 오르지 않았습니다. 한도를 넘은 요청은 API Gateway가 앞에서 막았기 때문입니다.
+정상 서버는 2대에서 더 늘지 않았습니다. 최대 2대로 막아 두었기 때문입니다.</aside>
+</section>
+
+<section class="slide" data-label="실측 시각표">
+  <div class="grid-lines" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><span style="--i:3"></span><span style="--i:4"></span><span style="--i:5"></span><span style="--i:6"></span><span style="--i:7"></span><span style="--i:8"></span><span style="--i:9"></span><span style="--i:10"></span><span style="--i:11"></span></div>
+  <p class="kicker reveal"><b>03</b>구조 · 오토 스케일링 실측</p>
+  <p class="pno">11</p>
+  <h2 class="reveal">무엇이 언제 일어났나</h2>
+  <ol class="tline">
+      <li class="reveal" style="--d:0.20s"><b>07:06</b><span>ALB 정상 대상 1대 (시험 전)</span></li>
+      <li class="reveal" style="--d:0.26s"><b>07:14:22</b><span>부하 시작 · 초당 10건</span></li>
+      <li class="reveal" style="--d:0.32s"><b>07:15:27</b><span>상향 경보 (3분 연속 120 초과)</span></li>
+      <li class="reveal" style="--d:0.38s"><b>07:15:33</b><span>용량 1 → 2 · 원인: 경보 → 정책</span></li>
+      <li class="reveal" style="--d:0.44s"><b>07:17:39</b><span>새 EC2 실행 완료</span></li>
+      <li class="reveal" style="--d:0.50s"><b>07:20</b><span>정상 서버 2대</span></li>
+      <li class="reveal" style="--d:0.56s"><b>07:34:35</b><span>폭주 시작 · 초당 80건</span></li>
+      <li class="reveal" style="--d:0.62s"><b>07:37:36</b><span>종료 · 2대 그대로</span></li>
+      <li class="reveal" style="--d:0.68s"><b>07:55:32</b><span>하향 경보 → 2 → 1대 (정책)</span></li>
+  </ol>
+  <div class="mstats">
+      <div class="mstat reveal" style="--d:0.30s"><p class="mnum">12,011<small>건</small></p><p>부하 20분 성공 · 실패 0</p></div>
+      <div class="mstat reveal" style="--d:0.40s"><p class="mnum">약 5<small>분</small></p><p>경보 → 정상 서버 2대</p></div>
+      <div class="mstat reveal" style="--d:0.50s"><p class="mnum">5,272<small>건</small></p><p>폭주 중 429 차단</p></div>
+      <div class="mstat reveal" style="--d:0.60s"><p class="mnum">0<small>건</small></p><p>시험 중 서버 오류 5xx</p></div>
+  </div>
+  <p class="source foot">시간은 UTC(한국 +9). 경보는 '3분 연속 120 초과'로 판단하며, 판단에 쓰인 07:12~07:14 중 앞 2분은 자료 업로드 · 열람 확인 요청이었습니다(부하 시작 07:14:22). 사람이 바꾼 용량 변경은 없습니다.</p>
+  <aside class="notes">1분. 왼쪽은 Auto Scaling 활동 기록과 CloudWatch 경보 기록의 시각입니다. 오른쪽은 결과 숫자입니다.
+
+꼭 말할 것: 경보는 3분 연속 120을 넘어야 울립니다. 그 3분 중 앞의 2분은 자료를 올리고 다른 계정에서 보이는지 확인하던 요청이었고, 부하는 07:14:22에 시작했습니다. 그래서 &quot;부하 1분 만에 경보&quot;라고 말하지 않습니다. 다만 경보와 확장 모두 실제 요청으로 자동 실행됐고, 사람이 용량을 바꾼 기록은 없습니다.
+
+축소: 부하가 끝나고 15분 연속 84건 미만이 되자 07:55:32에 하향 경보가 울려 2대에서 1대로 줄었습니다(07:56:32 완료, 원인: 경보 → 정책).
+
+응답 시간: 한국에서 미국 동부까지 왕복을 포함해 중앙값 190ms, 95%가 약 200ms였습니다(폭주 첫 1분만 277ms).</aside>
+</section>
+
+<section class="slide" data-label="CloudWatch 콘솔">
+  <div class="grid-lines" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><span style="--i:3"></span><span style="--i:4"></span><span style="--i:5"></span><span style="--i:6"></span><span style="--i:7"></span><span style="--i:8"></span><span style="--i:9"></span><span style="--i:10"></span><span style="--i:11"></span></div>
+  <p class="kicker reveal"><b>03</b>구조 · 오토 스케일링 실측</p>
+  <p class="pno">12</p>
+  <h2 class="reveal">CloudWatch 콘솔에서 확인한 1→2→1대</h2>
+  <div class="cwimgs">
+    <figure class="reveal" style="--d:.2s"><img src="assets/cloudwatch-console.png" alt="실제 AWS CloudWatch 대시보드. 12월 15일 UTC 07:05부터 08:00까지 대상당 요청, 그룹 용량, ALB 정상 대상과 요청 수를 보여 준다."></figure>
+    <ol class="console-key reveal" style="--d:.32s">
+      <li><b>분당 120건</b><span>왼쪽 위 그래프의 대상 1대당 목표선</span></li>
+      <li><b>그룹 용량 1→2→1대</b><span>오른쪽 위에서 목표 용량과 서비스 중인 인스턴스 수 확인</span></li>
+      <li><b>07:20 정상 대상 2대</b><span>왼쪽 아래에서 ALB가 요청을 보낼 수 있는 서버 수 확인</span></li>
+    </ol>
+  </div>
+  <p class="source">출처: AWS 관리 콘솔 CloudWatch 대시보드 · us-east-1 · 측정 2026-12-15 07:05~08:00 UTC · 캡처 2026-12-16</p>
+  <aside class="notes">25초. 12월 15일 시연의 과거 지표를 AWS 관리 콘솔에서 직접 열었습니다. 왼쪽 위에서 목표선 120을, 오른쪽 위에서 용량이 1→2→1대로 변한 것을 확인합니다. 왼쪽 아래는 ALB가 정상으로 판단한 서버 수입니다. 용량이 먼저 늘고, 07:20에 정상 대상이 두 대가 됐습니다.</aside>
+</section>
+
+<section class="slide" data-label="메시징 · S3 · 복구">
+  <div class="grid-lines" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><span style="--i:3"></span><span style="--i:4"></span><span style="--i:5"></span><span style="--i:6"></span><span style="--i:7"></span><span style="--i:8"></span><span style="--i:9"></span><span style="--i:10"></span><span style="--i:11"></span></div>
+  <p class="kicker reveal"><b>03</b>구조 · 랩 실측</p>
+  <p class="pno">13</p>
+  <h2 class="reveal">알림 · 큰 파일 · 복구도 랩에서 확인</h2>
+  <div class="lcols">
+    <div class="lcol reveal" style="--d:0.20s">
+      <p class="lcol-t"><b>01</b>SNS · SQS · Lambda</p>
+      <div class="lrow"><p class="lnum">72</p><p class="ldesc">SNS 발행 (자료 72개)</p></div>
+      <div class="lrow"><p class="lnum">144 · 0</p><p class="ldesc">구독 2곳 전달 · 실패</p></div>
+      <div class="lrow"><p class="lnum">72</p><p class="ldesc">Lambda 활동 기록 · 중복 1건 무시</p></div>
+    </div>
+    <div class="lcol reveal" style="--d:0.32s">
+      <p class="lcol-t"><b>02</b>S3 직접 전송</p>
+      <div class="lrow"><p class="lnum">57.2MB</p><p class="ldesc">10MB 한도 넘는 발표 자료</p></div>
+      <div class="lrow"><p class="lnum">일치</p><p class="ldesc">내려받은 파일 = 원본 SHA-256</p></div>
+      <div class="lrow"><p class="lnum">404</p><p class="ldesc">다른 단체는 링크도 못 받음</p></div>
+    </div>
+    <div class="lcol reveal" style="--d:0.44s">
+      <p class="lcol-t"><b>03</b>백업 · 복구 훈련</p>
+      <div class="lrow"><p class="lnum">6 · 73 · 136</p><p class="ldesc">계정 · 자료 · 감사 기록 동일</p></div>
+      <div class="lrow"><p class="lnum">약 6분</p><p class="ldesc">RDS 스냅샷 → 새 DB</p></div>
+      <div class="lrow"><p class="lnum">일치</p><p class="ldesc">S3 버전으로 지운 파일 복원</p></div>
+    </div>
+  </div>
+  <p class="source">출처: CloudWatch(SNS · SQS 지표) · Lambda 로그 · S3 · RDS 조회 결과 · 2026-12-15 us-east-1 · 학과 실자료는 내용을 출력하지 않고 개수·해시만 비교</p>
+  <aside class="notes">1분. 오토 스케일링 말고도 구성도의 나머지 경로를 랩에서 확인했습니다.
+
+01 메시징: 담당 선생님 계정으로 학과 자료 72개를 올리자 SNS가 72건을 발행했고, 구독한 큐 두 곳에 144건이 전달됐습니다(실패 0). 알림 큐는 EC2가 처리해 학과협의회·총학생회 담당자에게 각각 36건의 알림을 만들었고, 다른 단체에는 0건이었습니다. 활동 큐는 Lambda가 DynamoDB에 72건을 기록했고, 같은 메시지를 일부러 다시 보냈을 때 한 번만 기록됐습니다.
+02 S3 직접 전송: API Gateway는 요청 하나를 10MB까지만 받습니다. 그래서 큰 파일은 브라우저가 S3로 바로 올리고, 서버가 크기·해시·형식을 다시 확인한 뒤 등록합니다. 57.2MB 발표 자료로 확인했습니다.
+03 복구 훈련: RDS 스냅샷을 새 DB로 복원해 원래 DB와 개수가 같은지 비교했고(계정 6, 자료 73, 감사 기록 136), S3에서는 지운 파일을 버전 기록으로 되살렸습니다. 훈련에 쓴 DB와 파일은 지웠습니다.</aside>
+</section>
+
+<section class="slide" data-label="최대치 대응">
+  <div class="grid-lines" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><span style="--i:3"></span><span style="--i:4"></span><span style="--i:5"></span><span style="--i:6"></span><span style="--i:7"></span><span style="--i:8"></span><span style="--i:9"></span><span style="--i:10"></span><span style="--i:11"></span></div>
+  <p class="kicker reveal"><b>03</b>구조 · 최대치 대응</p>
+  <p class="pno">14</p>
+  <h2 class="reveal">최대치에 닿으면 이렇게 대응합니다</h2>
+  <div class="resp">
+    <div class="reveal" style="--d:.25s"><p class="vs-tag">자동으로</p><ul>
+      <li><b>01</b><span>대상당 120 초과</span><em>상향 경보 → 1대 → 2대 · 실측 07:15</em></li><li><b>02</b><span>2대에서도 초과</span><em>최대 2대에서 멈춤 · 실측 유지</em></li><li><b>03</b><span>초당 50 초과</span><em>API Gateway가 429로 차단 · 실측 5,272건</em></li><li><b>04</b><span>응답 없는 서버</span><em>ALB가 빼고 새 서버로 교체</em></li><li><b>05</b><span>정상 서버 0대가 3분</span><em>경보 → 알림 메일 토픽</em></li><li><b>06</b><span>부하가 끝나면</span><em>하향 경보 → 2대 → 1대 · 실측 07:55</em></li>
+    </ul></div>
+    <div class="reveal" style="--d:.4s"><p class="vs-tag red">사람이</p><ul>
+      <li><b>01</b><span>대시보드에서 원인 확인</span><em>5xx · 응답 시간 · 정상 서버 수</em></li><li><b>02</b><span>정말 모자라면 스택 수정</span><em>최대 3대 · t3.medium (수동 → 결과로 안 셈)</em></li><li><b>03</b><span>큰 파일은 S3로 바로</span><em>Presigned URL · 실측 57MB</em></li><li><b>04</b><span>끝나면 정리</span><em>compute 스택 삭제로 요금 차단</em></li>
+    </ul>
+    <div class="watch"><p>볼 지표</p><span>RequestCountPerTarget</span><span>TargetResponseTime</span><span>HTTPCode_Target_5XX</span><span>HealthyHostCount</span><span>GroupDesiredCapacity · InService</span><span>CPUUtilization</span><span>API Gateway 4xx (429)</span></div></div>
+  </div>
+  <aside class="notes">1분 30초. &quot;최대치에 닿았을 때 무엇이 자동으로 일어나고, 사람은 무엇을 하는지&quot;입니다.
+
+자동으로:
+01 서버 1대가 받는 요청이 분당 120을 넘으면 상향 경보가 울리고 1대가 추가됩니다.
+02 2대에서도 넘으면 최대 2대에서 멈춥니다. 경보는 계속 울린 채로 남습니다.
+03 초당 50(순간 100)을 넘는 요청은 API Gateway가 429로 돌려보냅니다.
+04 서버가 /api/health에 답하지 못하면 ALB가 그 서버를 빼고, Auto Scaling이 새 서버로 바꿉니다. 새 서버는 부팅할 시간을 600초까지 줍니다.
+05 정상 서버가 0대인 상태가 3분 이어지면 경보가 울리고, 알림 토픽(SNS)으로 메일을 보냅니다. 서버 5xx가 5분에 10건을 넘을 때도 같습니다. (받을 메일 주소의 구독 확인은 아직 남아 있습니다.)
+06 부하가 끝나면 하향 경보가 울리고 2대에서 1대로 줄어듭니다.
+
+사람이:
+01 CloudWatch 대시보드에서 요청량, 5xx, 응답 시간, 정상 서버 수를 같은 시간축으로 봅니다.
+02 정말 모자라면 CloudFormation 매개변수로 최대 3대나 t3.medium으로 올립니다. 이건 사람이 바꾼 것이라 오토 스케일링 결과로 세지 않습니다. 랩 한도(동시 9대) 안에서만 가능합니다.
+03 큰 파일은 서버를 거치지 않고 S3로 바로 주고받습니다. 12월 15일에 57MB 발표 자료를 올리고 내려받아 원본과 일치하는 것을 확인했습니다.
+04 시연이 끝나면 compute 스택을 지워 요금을 막습니다.
+
+볼 지표는 화면 아래 일곱 개입니다. 실측하면 이 지표와 Auto Scaling 활동 기록의 원인을 함께 캡처합니다.</aside>
+</section>
+
+<section class="slide" data-label="구조 · 권한 코드">
+  <div class="grid-lines" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><span style="--i:3"></span><span style="--i:4"></span><span style="--i:5"></span><span style="--i:6"></span><span style="--i:7"></span><span style="--i:8"></span><span style="--i:9"></span><span style="--i:10"></span><span style="--i:11"></span></div>
+  <p class="kicker reveal"><b>03</b>구조 · 권한 코드</p>
+  <p class="pno">15</p>
+  <h2 class="reveal">요청마다 서버가 다시 확인</h2>
+  <div class="code-row">
+    <div class="code reveal" style="--d:.2s"><p class="code-file">apps/api/src/yeonieum/modules/documents/policy.py</p><pre><span class="tk">def </span><span class="th">can_read</span>(conn, user, row, now):
+    <span class="tk">if not </span>live_unit(conn, unit(conn, row[<span class="ts">"unit_id"</span>])):
+        <span class="tk">return </span>False
+    <span class="tk">if </span>row[<span class="ts">"audience"</span>] == <span class="ts">"private"</span>:
+        <span class="tk">return </span>can_manage(conn, user, row, now)
+    <span class="tk">if </span>row[<span class="ts">"audience"</span>] == <span class="ts">"organization"</span>:
+        <span class="tk">return </span>organization_access(conn, user,
+                                   row["org_id"], now)
+    <span class="tk">if </span>can_manage(conn, user, row, now):
+        <span class="tk">return </span>True
+    <span class="tk">if </span>row[<span class="ts">"audience"</span>] == <span class="ts">"unit"</span>:
+        <span class="tk">return </span>row[<span class="ts">"unit_id"</span>] <span class="tk">in </span>document_scope(conn, user, now)
+    <span class="tk">return </span>can_access_sharing_group(conn, user,
+                                    row["audience"], now)</pre></div>
+    <ol class="code-pts">
+      <li class="reveal" style="--d:0.50s"><b>1</b>삭제 · 운영 중단 단체는 거부</li>
+      <li class="reveal" style="--d:0.60s"><b>2</b>개인 자료는 본인만</li>
+      <li class="reveal" style="--d:0.70s"><b>3</b>역할 · 임기는 DB에서 매번</li>
+    </ol>
+  </div>
+  <aside class="notes">1분 30초. 연이음에서 가장 중요한 함수입니다.
+
+자료를 열거나 내려받을 때마다 이 함수가 실행됩니다. 로그인할 때 받은 정보를 믿지 않고, 지금 데이터베이스에 있는 소속·역할·임기를 다시 읽어 판단합니다. 그래서 임기가 끝나거나 자료가 휴지통으로 가면 다음 요청부터 바로 막힙니다.
+
+1 단체가 운영 중단됐으면 무조건 거부합니다.
+2 개인 보관 자료는 만든 본인만 봅니다. 담당 선생님도 남의 개인 자료는 못 봅니다.
+3 나머지는 공유 범위(단체 전체, 담당 범위, 학과 간부 등)에 따라 판단합니다.
+
+권한이 없으면 &#x27;권한 없음&#x27;이 아니라 &#x27;없음(404)&#x27;으로 답합니다. 그래야 자료가 있다는 사실도 새지 않습니다.</aside>
+</section>
+
+<section class="slide" data-label="구조 · AI 연결 코드">
+  <div class="grid-lines" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><span style="--i:3"></span><span style="--i:4"></span><span style="--i:5"></span><span style="--i:6"></span><span style="--i:7"></span><span style="--i:8"></span><span style="--i:9"></span><span style="--i:10"></span><span style="--i:11"></span></div>
+  <p class="kicker reveal"><b>03</b>구조 · AI 연결 코드</p>
+  <p class="pno">16</p>
+  <h2 class="reveal">학교 LLM 서버에 요약 맡기기</h2>
+  <div class="code-row">
+    <div class="code reveal" style="--d:.2s"><p class="code-file">apps/api/src/yeonieum/modules/knowledge/llm.py</p><pre><span class="tk">def </span><span class="th">_post</span>(self, name, messages, schema, max_tokens, read_timeout):
+    response = httpx.post(
+        <span class="ts">f"{self.base_url}/chat/completions"</span>,
+        headers=self._headers,  <span class="tc"># 키는 Git 밖 파일에서만 읽음</span>
+        timeout=httpx.Timeout(connect=5, read=read_timeout),
+        json={
+            <span class="ts">"model"</span>: self.model,  <span class="tc"># yc-gemma-4-26b-a4b</span>
+            <span class="ts">"temperature"</span>: 0.2,
+            <span class="th">"response_format"</span>: {<span class="ts">"type"</span>: <span class="ts">"json_schema"</span>,
+                <span class="ts">"json_schema"</span>: {<span class="ts">"name"</span>: name, <span class="ts">"schema"</span>: schema}},
+            <span class="ts">"messages"</span>: messages,
+        },
+    ).raise_for_status()
+    <span class="tk">return </span>response.json()[<span class="ts">"choices"</span>][0][<span class="ts">"message"</span>][<span class="ts">"content"</span>]</pre></div>
+    <ol class="code-pts">
+      <li class="reveal" style="--d:0.50s"><b>1</b>OpenAI 호환 형식으로 호출</li>
+      <li class="reveal" style="--d:0.60s"><b>2</b>정해진 JSON으로만 답 받기</li>
+      <li class="reveal" style="--d:0.70s"><b>3</b>실패하면 본문 발췌로 대신</li>
+    </ol>
+  </div>
+  <aside class="notes">1분. AI는 학과에서 제공하는 LLM 서버를 API 키로 부릅니다. 랩은 GPU와 Bedrock을 쓸 수 없어서입니다.
+
+포인트는 response_format입니다. 모델에게 자유롭게 쓰게 하지 않고 &#x27;개요·핵심·답&#x27; 세 칸짜리 JSON으로만 답하게 합니다. 형식이 틀리면 버리고, 서버가 자료 본문에서 관련 문장을 골라 대신 보여 줍니다.
+
+같은 방식으로 세 가지 일을 시킵니다: 질문 넓히기, 결과 순서 정하기, 요약. 자료를 찾고 권한을 판단하는 일은 절대 AI에게 맡기지 않습니다.
+
+키는 Git에 없는 파일에서만 읽고, HTTPS가 아니면 보내지 않습니다.</aside>
+</section>
+
+<section class="slide" data-label="테스트">
+  <div class="grid-lines" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><span style="--i:3"></span><span style="--i:4"></span><span style="--i:5"></span><span style="--i:6"></span><span style="--i:7"></span><span style="--i:8"></span><span style="--i:9"></span><span style="--i:10"></span><span style="--i:11"></span></div>
+  <p class="kicker reveal"><b>04</b>테스트</p>
+  <p class="pno">17</p>
+  <h2 class="reveal">네 겹으로 나눠서 검사</h2>
+  <div class="stats">
+    <div class="stat reveal" style="--d:0.20s"><p class="num"><span data-count="45">45</span><small>개</small></p><p class="stat-t">브라우저 흐름</p><p class="stat-d">E2E</p></div>
+    <div class="stat reveal" style="--d:0.30s"><p class="num"><span data-count="255">255</span><small>개</small></p><p class="stat-t">API · 권한</p><p class="stat-d">통합</p></div>
+    <div class="stat reveal" style="--d:0.40s"><p class="num"><span data-count="23">23</span><small>개</small></p><p class="stat-t">규칙 · 스크립트</p><p class="stat-d">단위</p></div>
+    <div class="stat reveal" style="--d:0.50s"><p class="num"><span data-count="5">5</span><small>종</small></p><p class="stat-t">린트 · 포맷 · 빌드</p><p class="stat-d">정적</p></div>
+  </div>
+  <p class="stat-note reveal" style="--d:.7s">올릴 때마다 GitHub에서 전부 자동 실행 · 12-15 최신 커밋 5개 작업 통과</p>
+  <p class="source">출처: 저장소 pytest · Playwright 테스트 수집 결과 (2026-12-15)</p>
+  <aside class="notes">1분. 숫자보다 의미를 말하세요.
+
+브라우저 흐름 45개: 실제 서버와 브라우저로 사람이 하는 순서 그대로 확인합니다.
+API·권한 255개: 대부분이 &#x27;기능이 되는가&#x27;보다 &#x27;권한이 막히는가&#x27;를 봅니다. S3 직접 전송(가짜 S3로 위조·누락·권한 확인)도 여기에 들어 있습니다.
+단위 23개: 브랜치 규칙, 배포 스크립트, 활동 로그 Lambda(템플릿에 들어 있는 코드를 그대로 실행).
+정적 검사 5종: ruff, prettier, tsc, 빌드, cfn-lint.
+
+255개 중 5개는 PostgreSQL이 필요해 노트북에서는 건너뛰고 GitHub에서 실제 DB를 띄워 실행합니다. 12월 15일 푸시한 커밋 62d8106에서 다섯 작업이 모두 통과했습니다.
+
+자동 검사가 잡아 준 예(질문이 나오면): 날짜가 15일이라 오늘 칸이 꽉 차서 반복 일정 칩이 &#x27;+N개 더&#x27; 안으로 접혔고, 캘린더 테스트가 실패했습니다. 제품이 아니라 테스트가 약했던 경우라 테스트를 고쳤습니다.</aside>
+</section>
+
+<section class="slide" data-label="테스트 코드">
+  <div class="grid-lines" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><span style="--i:3"></span><span style="--i:4"></span><span style="--i:5"></span><span style="--i:6"></span><span style="--i:7"></span><span style="--i:8"></span><span style="--i:9"></span><span style="--i:10"></span><span style="--i:11"></span></div>
+  <p class="kicker reveal"><b>04</b>테스트 · 코드</p>
+  <p class="pno">18</p>
+  <h2 class="reveal">권한은 API로, 사용 흐름은 브라우저로</h2>
+  <div class="code-two">
+    <div class="code reveal" style="--d:.2s"><p class="code-file">apps/api/tests/test_handover_mail.py · pytest</p><pre><span class="tc"># 다른 단체 사람은 인수인계도, 첨부도 볼 수 없다</span>
+sign_in(client, <span class="ts">"student-other"</span>)
+<span class="tk">assert </span>client.get(f<span class="ts">"/api/handovers/{ident}"</span>)
+    .status_code == <span class="th">404</span>
+<span class="tk">assert </span>client.get(f<span class="ts">"…/items/{id}/file"</span>)
+    .status_code == <span class="th">404</span></pre></div>
+    <div class="code reveal" style="--d:.32s"><p class="code-file">tests/e2e/handovers.spec.ts · Playwright</p><pre><span class="tc">// 받은 사람 계정으로 바꿔서 확인</span>
+<span class="tk">await </span>switchAccount(page, <span class="ts">"student-vice"</span>);
+<span class="tk">await </span>inbox.getByRole(<span class="ts">"button"</span>,
+  { name: <span class="th">/읽지 않음 가상 축제 업무 인계/</span> }).click();
+<span class="tk">const </span>download = page.waitForEvent(<span class="ts">"download"</span>);
+expect((await download).suggestedFilename())
+  .toBe(<span class="th">"festival.txt"</span>);</pre></div>
+  </div>
+  <div class="rules reveal" style="--d:.55s"><p><b>01</b>테스트마다 새 DB</p><p><b>02</b>AWS · LLM · 메일은 가짜 부품</p><p><b>03</b>가상 데이터만</p></div>
+  <aside class="notes">1분 30초. 실제 테스트 코드입니다.
+
+왼쪽 pytest: 다른 단체 사람으로 로그인해서 인수인계와 첨부 파일을 요청하면 둘 다 404가 나와야 합니다. 권한 경계를 이런 식으로 250개 확인합니다.
+
+오른쪽 Playwright: 받은 사람 계정으로 바꾸고, &#x27;읽지 않음&#x27; 표시가 붙은 인수인계를 눌러 열고, 첨부를 내려받아 파일 이름까지 확인합니다. 진짜 브라우저가 진짜 서버에 대고 하는 동작입니다.
+
+아래 세 가지 원칙:
+- 데이터베이스는 테스트마다 새로 만들어 서로 영향을 주지 않습니다.
+- AWS, 학교 LLM, 메일 발송은 가짜 부품으로 바꿔 끼웁니다. 인터넷 없이 돌고, 고장 상황도 일부러 만들 수 있습니다.
+- 모든 테스트는 가상 데이터만 씁니다.</aside>
+</section>
+
+<section class="slide" data-label="결론">
+  <div class="grid-lines" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><span style="--i:3"></span><span style="--i:4"></span><span style="--i:5"></span><span style="--i:6"></span><span style="--i:7"></span><span style="--i:8"></span><span style="--i:9"></span><span style="--i:10"></span><span style="--i:11"></span></div>
+  <p class="kicker reveal"><b>05</b>결론</p>
+  <p class="pno">19</p>
+  <h2 class="reveal">확인한 것만 말합니다</h2>
+  <div class="check-cols">
+    <div class="reveal" style="--d:.25s"><p class="vs-tag">확인한 것</p><ul>
+      <li class="ok">오토 스케일링 1→2→1 · 폭주 429 차단</li>
+      <li class="ok">SNS → SQS 알림 · Lambda 활동 기록</li>
+      <li class="ok">S3 큰 파일 직접 전송 (57MB)</li>
+      <li class="ok">RDS · S3 백업 복구 훈련 1회</li>
+    </ul></div>
+    <div class="reveal" style="--d:.4s"><p class="vs-tag red">아직</p><ul>
+      <li class="no">AWS에서 학교 LLM 호출 (학교 서버 차단)</li>
+      <li class="no">경보 메일 받을 주소 등록</li>
+      <li class="no">학교 메일 실제 발송</li>
+      <li class="no">실시간 채팅 (WebSocket)</li>
+    </ul></div>
+  </div>
+  <div class="takeaway"><p>구조는 랩 제약 안에서 · 권한은 서버가 매번 · 품질은 네 겹 테스트로</p></div>
+  <aside class="notes">1분. 정리 한 문장: &quot;구조는 랩의 제약 안에서 3계층으로, 권한은 서버가 요청마다, 품질은 네 겹의 자동 테스트로 지켰습니다.&quot;
+
+왼쪽은 12월 15일 랩에서 실제로 측정하거나 확인한 것입니다.
+- 오토 스케일링: 분당 600건에 1대 → 2대, 부하가 끝나자 2대 → 1대. 초당 80건 폭주는 API Gateway가 5,272건을 429로 막았고 서버 오류는 0건.
+- 메시징: 자료 72개를 올리자 SNS 발행 72건, 알림 큐 72건 처리, Lambda가 활동 기록 72건을 DynamoDB에 썼습니다.
+- S3 직접 전송: 10MB 한도를 넘는 57MB 자료를 올리고 내려받아 원본과 일치. 다른 단체는 404.
+- 복구 훈련: RDS 스냅샷을 새 DB로 복원해 계정·자료·감사 기록 수가 같음을, S3 버전으로 지운 파일을 되살림을 확인했습니다.
+
+오른쪽은 아직입니다.
+- 학교 LLM 키는 AWS에 넣었지만, 학교 서버 앞의 Cloudflare가 AWS 주소를 막아 403이 납니다. 학교 서버 관리자의 허용이 필요하고, 그전까지 AWS에서는 본문 발췌로 대신합니다.
+- 경보는 알림 토픽에 연결했지만 받을 메일 주소를 아직 등록하지 않았습니다.
+- 학교 메일 인증은 발송 계정을 정하지 않았고, 실시간 채팅은 시작하지 않았습니다.
+
+&quot;되는 것처럼 보이게 하는 것보다, 어디까지 확인했는지 분명히 하는 편이 낫다고 생각했습니다.&quot; </aside>
+</section>
+
+<section class="slide close" data-label="참고자료">
+  <div class="grid-lines" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><span style="--i:3"></span><span style="--i:4"></span><span style="--i:5"></span><span style="--i:6"></span><span style="--i:7"></span><span style="--i:8"></span><span style="--i:9"></span><span style="--i:10"></span><span style="--i:11"></span></div>
+  <p class="kicker reveal"><b>참고</b>출처와 질의응답</p>
+  <p class="pno">20</p>
+  <div class="srcs">
+    <div class="src reveal" style="--d:0.20s"><p class="src-t"><b>01</b>프로젝트 문서</p><p>개발 브리프 · 배경과 목표</p><p>AWS 구조 문서 · 랩 실측 기록 (2026-12-11 · 12-15)</p></div>
+    <div class="src reveal" style="--d:0.28s"><p class="src-t"><b>02</b>AWS 공식 문서</p><p>API Gateway HTTP API · VPC Link</p><p>EC2 Auto Scaling 목표 추적 · SNS → SQS</p></div>
+    <div class="src reveal" style="--d:0.36s"><p class="src-t"><b>03</b>코드와 테스트</p><p>GitHub yeonieum 저장소 (feature/aws-integration · 62d8106)</p><p>CI 5개 작업 통과 · 테스트 수집 결과 (2026-12-15)</p></div>
+    <div class="src reveal" style="--d:0.44s"><p class="src-t"><b>04</b>화면과 AI</p><p>로컬 미리보기 · 가상 계정과 가상 자료</p><p>학교 LLM 서버 · yc-gemma-4-26b-a4b</p></div>
+  </div>
+  <div class="qa-block"></div>
+  <p class="qa">질문 받겠습니다</p>
+  <aside class="notes">출처는 짧게 가리키고 바로 질의응답으로 넘어갑니다.
+
+AWS 문서 주소:
+- API Gateway HTTP API 사설 통합(VPC Link): https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-private.html
+- EC2 Auto Scaling 목표 추적: https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html
+- SNS → SQS 팬아웃: https://docs.aws.amazon.com/sns/latest/dg/sns-sqs-as-subscriber.html
+
+예상 질문과 답:
+
+Q. 왜 로드밸런서를 바로 공개하지 않았나요?
+A. 도메인과 인증서가 없어 HTTPS를 붙일 수 없습니다. 비밀번호가 암호화 없이 오가게 되어 쓰지 않았습니다.
+
+Q. AI는 어디서 돌아갑니까?
+A. 학과 LLM 서버를 API 키로 부릅니다. 자료를 찾고 권한을 판단하는 건 우리 서버가 하고, 요약만 맡깁니다.
+
+Q. 테스트는 몇 개인가요?
+A. API 250개, 브라우저 45개, 단위 19개입니다. 올릴 때마다 자동으로 돕니다.
+
+Q. 개인정보는요?
+A. 전부 가상 데이터입니다. 영수증·개인정보 자료는 AI 요약에서 빼고, 본문의 연락처·학번은 가려서 보냅니다.
+
+Q. 비용은요?
+A. 상시 자원과 시연용 자원을 나눠서, 시연이 끝나면 시연용 스택을 지웁니다.</aside>
+</section>
+
+</main>
+</div>
+
+<nav class="deck-controls" aria-label="슬라이드 이동">
+  <button type="button" id="prevBtn" aria-label="이전">‹</button>
+  <span id="pageNo">1 / 14</span>
+  <button type="button" id="nextBtn" aria-label="다음">›</button>
+</nav>
+<div class="notes-panel" id="notesPanel" aria-live="polite"></div>
+<div class="edit-hotzone" id="editHotzone"></div>
+<button class="edit-toggle" id="editToggle" type="button" title="편집 모드 (E)">편집</button>
+
+<script>
+/* ===========================================
+   SLIDE PRESENTATION CONTROLLER
+   ←/→·스페이스·PageUp/Down·휠·스와이프로 넘깁니다.
+   N 발표자 노트 · K 영상 재생/멈춤 · V 구성도 설명 영상 · Esc 닫기 · E 편집
+   =========================================== */
+class SlidePresentation {
+  constructor() {
+    this.slides = [...document.querySelectorAll('.slide')];
+    this.stage = document.getElementById('deckStage');
+    this.current = -1;
+    this.lock = false;
+    this.setupStageScale();
+    this.setupNav();
+    this.setupFilm();
+    this.setupTour();
+    const fromHash = parseInt(location.hash.slice(1), 10);
+    this.show(Number.isFinite(fromHash) ? fromHash - 1 : 0);
+  }
+
+  /* --- fixed 1920×1080 stage, scaled as a whole --- */
+  setupStageScale() {
+    const fit = () => {
+      const f = Math.min(innerWidth / 1920, innerHeight / 1080);
+      this.stage.style.transform = `translate(${(innerWidth - 1920 * f) / 2}px, ${(innerHeight - 1080 * f) / 2}px) scale(${f})`;
+    };
+    fit(); addEventListener('resize', fit);
+  }
+
+  /* --- keyboard, wheel, touch, buttons --- */
+  setupNav() {
+    addEventListener('keydown', e => {
+      if (document.body.classList.contains('editing')) return;
+      const k = e.key;
+      if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(k)) { e.preventDefault(); this.go(1); }
+      else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(k)) { e.preventDefault(); this.go(-1); }
+      else if (k === 'Home') this.show(0);
+      else if (k === 'End') this.show(this.slides.length - 1);
+      else if (k === 'n' || k === 'N') this.toggleNotes();
+      else if (k === 'k' || k === 'K') this.toggleFilm();
+      else if (k === 'v' || k === 'V') this.openTour();
+      else if (k === 'Escape') { this.closeTour(); document.getElementById('notesPanel').classList.remove('open'); }
+    });
+    addEventListener('wheel', e => {
+      if (this.lock || Math.abs(e.deltaY) < 30) return;
+      this.lock = true; setTimeout(() => this.lock = false, 700);
+      this.go(e.deltaY > 0 ? 1 : -1);
+    }, { passive: true });
+    let x0 = null;
+    addEventListener('touchstart', e => x0 = e.touches[0].clientX, { passive: true });
+    addEventListener('touchend', e => {
+      if (x0 === null) return;
+      const dx = e.changedTouches[0].clientX - x0; x0 = null;
+      if (Math.abs(dx) > 50) this.go(dx < 0 ? 1 : -1);
+    });
+    document.getElementById('prevBtn').onclick = () => this.go(-1);
+    document.getElementById('nextBtn').onclick = () => this.go(1);
+  }
+
+  go(step) { this.show(this.current + step); }
+
+  show(i) {
+    i = Math.max(0, Math.min(i, this.slides.length - 1));
+    if (i === this.current) return;
+    const prev = this.slides[this.current];
+    if (prev) { prev.classList.remove('active', 'visible'); this.leave(prev); }
+    this.current = i;
+    const s = this.slides[i];
+    s.classList.add('active');
+    requestAnimationFrame(() => requestAnimationFrame(() => s.classList.add('visible')));
+    this.enter(s);
+    history.replaceState(null, '', '#' + (i + 1));
+    document.getElementById('pageNo').textContent = `${i + 1} / ${this.slides.length}`;
+    document.getElementById('progress').style.width = `${((i + 1) / this.slides.length) * 100}%`;
+    this.renderNotes();
+  }
+
+  enter(s) {
+    if (s.classList.contains('film')) { const v = s.querySelector('video'); v.currentTime = 0; v.play().catch(() => {}); }
+    s.querySelectorAll('[data-count]').forEach(el => this.countUp(el));
+  }
+
+  leave(s) {
+    s.querySelectorAll('video').forEach(v => v.pause());
+    if (s.classList.contains('arch')) this.closeTour();
+  }
+
+  /* --- numbers count up from 0 --- */
+  countUp(el) {
+    const target = +el.dataset.count, t0 = performance.now(), dur = 1200;
+    const tick = now => {
+      const p = Math.min(1, (now - t0) / dur);
+      el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) requestAnimationFrame(tick);
+    };
+    el.textContent = '0'; requestAnimationFrame(tick);
+  }
+
+  /* --- full-slide flow video --- */
+  setupFilm() {
+    document.querySelectorAll('.film').forEach(s => {
+      const v = s.querySelector('video'), bar = s.querySelector('.film-bar span');
+      const sync = () => s.classList.toggle('playing', !v.paused && !v.ended);
+      ['play', 'pause', 'ended'].forEach(ev => v.addEventListener(ev, sync));
+      v.addEventListener('timeupdate', () => bar.style.width = `${(v.currentTime / (v.duration || 1)) * 100}%`);
+      v.addEventListener('click', () => v.paused ? v.play() : v.pause());
+      s.querySelector('.film-play').addEventListener('click', () => { if (v.ended) v.currentTime = 0; v.play(); });
+    });
+  }
+  toggleFilm() {
+    const s = this.slides[this.current];
+    const v = s.classList.contains('film') ? s.querySelector('video') : s.querySelector('.tour:not([hidden]) video');
+    if (v) v.paused ? v.play() : v.pause();
+  }
+
+  /* --- architecture explainer video overlay --- */
+  setupTour() {
+    document.querySelectorAll('[data-tour]').forEach(b => b.addEventListener('click', () => this.openTour()));
+    document.querySelectorAll('.tour-close').forEach(b => b.addEventListener('click', () => this.closeTour()));
+    document.querySelectorAll('.tour video').forEach(v => v.addEventListener('click', () => v.paused ? v.play() : v.pause()));
+  }
+  openTour() {
+    const t = this.slides[this.current].querySelector('.tour');
+    if (!t) return;
+    t.hidden = false; const v = t.querySelector('video'); v.currentTime = 0; v.play().catch(() => {});
+  }
+  closeTour() {
+    document.querySelectorAll('.tour').forEach(t => { t.querySelector('video').pause(); t.hidden = true; });
+  }
+
+  /* --- presenter notes (N) --- */
+  toggleNotes() { document.getElementById('notesPanel').classList.toggle('open'); this.renderNotes(); }
+  renderNotes() {
+    const s = this.slides[this.current], n = s.querySelector('.notes');
+    const panel = document.getElementById('notesPanel');
+    panel.innerHTML = '';
+    const h = document.createElement('h4'); h.textContent = `${this.current + 1}. ${s.dataset.label || ''}`;
+    panel.append(h, document.createTextNode(n ? n.textContent : ''));
+  }
+}
+
+new SlidePresentation();
+</script>
+</body>
+</html>
