@@ -619,7 +619,7 @@ VPC Link로 VPC 안에 들어가고, 내부 로드밸런서가 /api/health로 �
 
 학교 LLM 서버와 학사일정 API처럼 밖으로 나가는 호출은 NAT를 거칩니다.
 
-랩 제약 질문이 나오면: CloudFront·Cognito 없음, GPU·Bedrock 없음, IAM 역할 생성 불가, EC2 large 이하·20대 넘으면 계정 정지. 그래서 API Gateway 입구, 학교 LLM, LabRole, 최대 2대로 정했습니다.</aside>
+랩 제약 질문이 나오면: CloudFront 거부(랩에서 확인), GPU·Bedrock 없음, IAM 역할 생성 불가, EC2 large 이하·20대 넘으면 계정 정지. 그래서 API Gateway 입구, 학교 LLM, LabRole, 최대 2대로 정했습니다.</aside>
 </section>
 
 <section class="slide" data-label="랩 제약">
@@ -628,7 +628,7 @@ VPC Link로 VPC 안에 들어가고, 내부 로드밸런서가 /api/health로 �
   <p class="pno">07</p>
   <h2 class="reveal">랩에서 못 쓰는 것 → 그래서 택한 것</h2>
   <div class="trades">
-    <div class="trade reveal" style="--d:0.20s"><b>01</b><p class="t-no">CloudFront · Cognito 없음</p><i aria-hidden="true"></i><p class="t-yes">API Gateway로 HTTPS</p></div>
+    <div class="trade reveal" style="--d:0.20s"><b>01</b><p class="t-no">CloudFront 사용 불가</p><i aria-hidden="true"></i><p class="t-yes">API Gateway로 HTTPS</p></div>
     <div class="trade reveal" style="--d:0.28s"><b>02</b><p class="t-no">GPU · Bedrock 없음</p><i aria-hidden="true"></i><p class="t-yes">학교 LLM 서버 호출</p></div>
     <div class="trade reveal" style="--d:0.36s"><b>03</b><p class="t-no">IAM 역할 생성 불가</p><i aria-hidden="true"></i><p class="t-yes">LabRole + 보안 그룹</p></div>
     <div class="trade reveal" style="--d:0.44s"><b>04</b><p class="t-no">EC2 20대 넘으면 정지</p><i aria-hidden="true"></i><p class="t-yes">최대 2대</p></div>
